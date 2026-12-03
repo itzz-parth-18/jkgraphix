@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminPortfolioPage() {
   const items = await prisma.portfolioItem.findMany({
     orderBy: { createdAt: "desc" },
-  }).catch(() => []);
+  });
 
   return (
     <div className="p-8 space-y-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">

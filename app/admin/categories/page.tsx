@@ -22,6 +22,7 @@ export interface Category {
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
@@ -33,7 +34,6 @@ export default function AdminCategoriesPage() {
   const [isVisible, setIsVisible] = useState(true);
   const [showOnHomepage, setShowOnHomepage] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
-  const [type, setType] = useState<ProductType>("QUICK_CUSTOMIZE");
 
   useEffect(() => {
     fetchCategories();
@@ -45,9 +45,12 @@ export default function AdminCategoriesPage() {
       if (res.ok) {
         const data = await res.json();
         setCategories(Array.isArray(data) ? data : []);
+      } else {
+        throw new Error("Failed to load categories");
       }
     } catch (error) {
       console.error("Failed to load categories", error);
+      alert("Failed to load categories.");
     } finally {
       setLoading(false);
     }
@@ -64,7 +67,6 @@ export default function AdminCategoriesPage() {
       setIsVisible(cat.isVisible);
       setShowOnHomepage(cat.showOnHomepage);
       setIsFeatured(cat.isFeatured);
-      setType(cat.type || "QUICK_CUSTOMIZE");
     } else {
       setEditingCategory(null);
       setName("");
@@ -75,7 +77,6 @@ export default function AdminCategoriesPage() {
       setIsVisible(true);
       setShowOnHomepage(false);
       setIsFeatured(false);
-      setType("QUICK_CUSTOMIZE");
     }
     setIsModalOpen(true);
   };
@@ -103,7 +104,6 @@ export default function AdminCategoriesPage() {
       isVisible,
       showOnHomepage,
       isFeatured,
-      type,
     };
 
     try {
@@ -148,15 +148,21 @@ export default function AdminCategoriesPage() {
       const res = await fetch(`/api/admin/categories/${cat.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...cat, isVisible: !cat.isVisible }),
+        body: JSON.stringify({ ...cat, type: undefined, isVisible: !cat.isVisible }),
       });
       if (res.ok) {
         setCategories(categories.map((c) => (c.id === cat.id ? { ...c, isVisible: !c.isVisible } : c)));
+      } else {
+        alert("Failed to update visibility");
       }
     } catch (error) {
       alert("Failed to update visibility");
     }
   };
+
+  const filteredCategories = categories.filter((category) =>
+    category.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
     <div className="space-y-8 p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
@@ -173,6 +179,15 @@ export default function AdminCategoriesPage() {
         </button>
       </div>
 
+      <input
+        type="search"
+        aria-label="Search categories"
+        placeholder="Search categories..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        className="w-full max-w-sm rounded-xl border border-[#EFE8E2] bg-white px-4 py-2 text-sm focus:outline-none focus:border-[#C89A84]"
+      />
+
       <div className="bg-white rounded-2xl border border-[#EFE8E2] shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -180,7 +195,6 @@ export default function AdminCategoriesPage() {
               <tr className="bg-[#F9F6F2]/60 border-b border-[#EFE8E2] text-xs font-semibold text-[#6E625C] uppercase tracking-wider">
                 <th className="py-4 px-6">Image</th>
                 <th className="py-4 px-6">Category Name</th>
-                <th className="py-4 px-6">Type</th>
                 <th className="py-4 px-6">Visibility</th>
                 <th className="py-4 px-6">Homepage / Status</th>
                 <th className="py-4 px-6">Products</th>
@@ -189,11 +203,11 @@ export default function AdminCategoriesPage() {
             </thead>
             <tbody className="divide-y divide-[#EFE8E2] text-sm">
               {loading ? (
-                <tr><td colSpan={7} className="py-12 text-center text-[#6E625C]">Loading categories...</td></tr>
-              ) : categories.length === 0 ? (
-                <tr><td colSpan={7} className="py-12 text-center text-[#6E625C]">No categories found. Create your first category.</td></tr>
+                <tr><td colSpan={6} className="py-12 text-center text-[#6E625C]">Loading categories...</td></tr>
+              ) : filteredCategories.length === 0 ? (
+                <tr><td colSpan={6} className="py-12 text-center text-[#6E625C]">No categories found.</td></tr>
               ) : (
-                categories.map((cat) => (
+                filteredCategories.map((cat) => (
                   <tr key={cat.id} className="hover:bg-[#F9F6F2]/40 transition">
                     <td className="py-4 px-6">
                       <div className="h-12 w-12 rounded-xl bg-[#F9F6F2] border border-[#EFE8E2] overflow-hidden flex-shrink-0 relative">
@@ -205,15 +219,6 @@ export default function AdminCategoriesPage() {
                       </div>
                     </td>
                     <td className="py-4 px-6 font-semibold text-[#1F1816]">{cat.name}</td>
-                    
-                    <td className="py-4 px-6">
-                       <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium ${
-                         cat.type === "QUICK_CUSTOMIZE" ? "bg-amber-50 text-amber-800" : "bg-purple-50 text-purple-800"
-                       }`}>
-                         {cat.type === "QUICK_CUSTOMIZE" ? "Quick Customize" : "Consultation"}
-                       </span>
-                    </td>
-
                     <td className="py-4 px-6">
                       <button onClick={() => toggleVisibility(cat)} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition ${cat.isVisible ? 'bg-emerald-50 text-emerald-800' : 'bg-gray-100 text-gray-600'}`}>
                         {cat.isVisible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -263,18 +268,6 @@ export default function AdminCategoriesPage() {
             </div>
             <form onSubmit={handleSave} className="space-y-4">
               
-              <div>
-                <label className="block text-xs font-semibold text-[#6E625C] uppercase mb-1">Category Type</label>
-                <select 
-                  value={type} 
-                  onChange={(e) => setType(e.target.value as ProductType)}
-                  className="w-full px-3 py-2 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]"
-                >
-                  <option value="QUICK_CUSTOMIZE">Quick Customize (Direct Checkout)</option>
-                  <option value="DESIGN_CONSULTATION">Design Consultation (WhatsApp/DM)</option>
-                </select>
-              </div>
-
               <div>
                 <label className="block text-xs font-semibold text-[#6E625C] uppercase mb-1">Category Name</label>
                 <input type="text" required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]" placeholder="e.g. Memory Boxes" />

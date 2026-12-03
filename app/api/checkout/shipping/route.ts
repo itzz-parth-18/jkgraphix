@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateShippingCost } from "@/lib/shipping";
+import { validateCustomizations } from "@/lib/product-customization";
 
 export async function POST(request: NextRequest) {
   const session = await auth();
@@ -37,7 +38,13 @@ export async function POST(request: NextRequest) {
           include: {
             items: {
               include: {
-                product: true,
+                product: {
+                  include: {
+                    sizeVariants: true,
+                    customFields: true,
+                  },
+                },
+                productSizeVariant: true,
               },
             },
           },
@@ -75,12 +82,39 @@ export async function POST(request: NextRequest) {
      * Calculate subtotal from the server-side cart.
      * Never trust a subtotal supplied by the client.
      */
-    const subtotal = user.cart.items.reduce(
-      (total, item) =>
-        total +
-        Number(item.product.basePrice) * item.quantity,
-      0
-    );
+    for (const item of user.cart.items) {
+      const customizationErrors = validateCustomizations(item.product, item.customizations);
+      if (customizationErrors.length > 0) {
+        return NextResponse.json(
+          { error: `Please update the customization for ${item.product.name}.`, validationErrors: customizationErrors },
+          { status: 409 }
+        );
+      }
+      if (item.productSizeVariantId) {
+        if (
+          !item.productSizeVariant ||
+          !item.productSizeVariant.isActive ||
+          item.productSizeVariant.productId !== item.productId
+        ) {
+          return NextResponse.json(
+            { error: "A selected size is no longer available. Please update your cart." },
+            { status: 409 }
+          );
+        }
+      } else if (item.product.sizeVariants.length > 0) {
+        return NextResponse.json(
+          { error: "Please select a size for this product before checkout." },
+          { status: 409 }
+        );
+      }
+    }
+
+    const subtotal = user.cart.items.reduce((total, item) => {
+      const unitPrice = item.productSizeVariant?.isActive
+        ? Number(item.productSizeVariant.price)
+        : Number(item.product.basePrice);
+      return total + unitPrice * item.quantity;
+    }, 0);
 
     if (!Number.isFinite(subtotal) || subtotal <= 0) {
       return NextResponse.json(

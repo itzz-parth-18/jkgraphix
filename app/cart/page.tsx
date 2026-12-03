@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import CartList from "@/components/cart/CartList";
 import CartSummary from "@/components/cart/CartSummary";
 import EmptyCart from "@/components/cart/EmptyCart";
+import { notifyCartChanged } from "@/components/cart/CartUIProvider";
 
 type Cart = {
   id: string;
@@ -43,6 +44,11 @@ export default function CartPage() {
   // Blazing Fast Optimistic Update with Debounced Background Sync
   function updateQuantity(itemId: string, newQuantity: number) {
     if (newQuantity < 1) return;
+    const updatedItemCount = (cart?.items ?? []).reduce(
+      (total, item) =>
+        total + (item.id === itemId ? newQuantity : item.quantity),
+      0
+    );
 
     // 1. Immediately update UI state locally (0ms lag)
     setCart((prevCart) => {
@@ -54,6 +60,7 @@ export default function CartPage() {
         ),
       };
     });
+    notifyCartChanged({ itemCount: updatedItemCount, refresh: false });
 
     // 2. Clear existing timer for this specific item if clicked rapidly
     if (debounceTimers.current[itemId]) {
@@ -63,7 +70,7 @@ export default function CartPage() {
     // 3. Debounce backend synchronization (syncs after user stops clicking for 400ms)
     debounceTimers.current[itemId] = setTimeout(async () => {
       try {
-        await fetch(`/api/cart/${itemId}`, {
+        const response = await fetch(`/api/cart/${itemId}`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
@@ -72,14 +79,23 @@ export default function CartPage() {
             quantity: newQuantity,
           }),
         });
+        if (!response.ok) {
+          throw new Error("Failed to sync quantity to server.");
+        }
+        notifyCartChanged();
       } catch (error) {
         console.error("Failed to sync quantity to server", error);
         fetchCart(); // Revert on failure
+        notifyCartChanged();
       }
     }, 400);
   }
 
   async function removeItem(itemId: string) {
+    const remainingItemCount = (cart?.items ?? [])
+      .filter((item) => item.id !== itemId)
+      .reduce((total, item) => total + item.quantity, 0);
+
     // Optimistic remove from UI
     setCart((prevCart) => {
       if (!prevCart) return null;
@@ -88,14 +104,20 @@ export default function CartPage() {
         items: prevCart.items.filter((item) => item.id !== itemId),
       };
     });
+    notifyCartChanged({ itemCount: remainingItemCount, refresh: false });
 
     try {
-      await fetch(`/api/cart/${itemId}`, {
+      const response = await fetch(`/api/cart/${itemId}`, {
         method: "DELETE",
       });
+      if (!response.ok) {
+        throw new Error("Failed to remove item from server cart.");
+      }
+      notifyCartChanged();
     } catch (error) {
       console.error("Failed to remove item", error);
-      fetchCart();
+      await fetchCart();
+      notifyCartChanged();
     }
   }
 
@@ -109,7 +131,7 @@ export default function CartPage() {
   const total = items.reduce(
     (sum, item) =>
       sum +
-      Number(item.product?.basePrice ?? item.price ?? 0) * item.quantity,
+      Number(item.productSizeVariant?.price ?? item.product?.basePrice ?? item.price ?? 0) * item.quantity,
     0
   );
 

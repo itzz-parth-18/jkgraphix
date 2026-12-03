@@ -2,6 +2,12 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import HomepageCarousel from "@/components/homepage/HomepageCarousel";
+import {
+  formatDiscountPercentage,
+  getLowestActiveVariantPrice,
+  getMaximumActiveVariantDiscount,
+} from "@/lib/product-variant-pricing";
+import ProductCardActions from "@/components/shop/ProductCardActions";
 
 const FALLBACK_IMAGE_URL =
   "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=900&auto=format&fit=crop";
@@ -48,10 +54,23 @@ export default async function FeaturedCategories() {
             imageUrl: true,
             basePrice: true,
             compareAtPrice: true,
+            customizationMode: true,
             isBestSeller: true,
             isMostPopular: true,
             isBestValue: true,
             isOnSale: true,
+            sizeVariants: {
+              orderBy: {
+                sortOrder: "asc",
+              },
+              select: {
+                id: true,
+                size: true,
+                price: true,
+                originalPrice: true,
+                isActive: true,
+              },
+            },
           },
         },
       },
@@ -72,43 +91,30 @@ export default async function FeaturedCategories() {
       {displayCategories.map((category, categoryIndex) => (
         <section
           key={category.id}
-          className={`relative overflow-hidden px-4 py-12 sm:px-6 sm:py-16 ${
+          className={`relative overflow-hidden px-4 py-6 sm:px-6 sm:py-8 ${
             categoryIndex % 2 === 0
               ? "bg-[#FFFEFC]"
               : "bg-[#F2EDE6]"
           }`}
         >
           <div className="mx-auto max-w-6xl">
-            <div className="mb-7 flex items-end justify-between gap-4 sm:mb-9">
-              <div className="max-w-2xl">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.28em] text-[#A8785E] sm:text-xs">
-                  Explore our collections
-                </p>
-
-                <h2 className="font-serif text-3xl font-semibold tracking-tight text-[#211A16] sm:text-4xl md:text-[2.7rem]">
-                  {category.name}
-                </h2>
-
-                <p className="mt-3 text-sm leading-6 text-[#74665D] sm:text-base">
-                  Discover thoughtfully crafted pieces from our{" "}
-                  {category.name.toLowerCase()} collection.
-                </p>
-              </div>
-
-              <Link
-                href={`/shop?category=${encodeURIComponent(category.slug)}`}
-                className="group mb-1 inline-flex shrink-0 items-center gap-2 border-b border-[#A8785E] pb-1 text-xs font-semibold text-[#7C5744] transition hover:border-[#211A16] hover:text-[#211A16] sm:text-sm"
-              >
-                View all
-                <span className="transition-transform group-hover:translate-x-1">
-                  →
-                </span>
-              </Link>
-            </div>
-
-            <HomepageCarousel label={`${category.name} products`}>
+            <HomepageCarousel
+              label={`${category.name} products`}
+              header={{
+                eyebrow: "Explore our collections",
+                title: category.name,
+                description: `Discover thoughtfully crafted pieces from our ${category.name.toLowerCase()} collection.`,
+                href: `/shop?category=${encodeURIComponent(category.slug)}`,
+                linkLabel: "View all",
+              }}
+            >
               {category.products.map((product: any) => {
-                const sellingPrice = Number(product.basePrice) || 0;
+                const hasSizeVariants = product.sizeVariants.length > 0;
+                const maxVariantDiscountPercentage =
+                  getMaximumActiveVariantDiscount(product.sizeVariants);
+                const sellingPrice = hasSizeVariants
+                  ? getLowestActiveVariantPrice(product.sizeVariants)
+                  : Number(product.basePrice) || 0;
 
                 const originalPrice =
                   product.compareAtPrice != null
@@ -116,10 +122,26 @@ export default async function FeaturedCategories() {
                     : null;
 
                 const hasDiscount =
+                  !hasSizeVariants &&
+                  sellingPrice !== null &&
                   originalPrice !== null &&
                   Number.isFinite(originalPrice) &&
                   originalPrice > sellingPrice;
-
+                const hasVariantDiscount =
+                  hasSizeVariants && maxVariantDiscountPercentage !== null;
+                const activeSizeVariants = product.sizeVariants
+                  .filter((variant: { isActive: boolean }) => variant.isActive)
+                  .map(
+                    (variant: {
+                      id: string;
+                      size: string;
+                      price: number | string;
+                    }) => ({
+                      id: variant.id,
+                      size: variant.size,
+                      price: Number(variant.price),
+                    })
+                  );
                 const savings = hasDiscount
                   ? originalPrice - sellingPrice
                   : 0;
@@ -129,12 +151,17 @@ export default async function FeaturedCategories() {
                   : 0;
 
                 return (
-                  <Link
+                  <article
                     key={product.id}
-                    href={`/shop/${product.slug}`}
-                    className="group block w-[calc((100%-0.75rem)/2)] shrink-0 snap-start overflow-hidden rounded-[1.35rem] border border-[#E6DDD4] bg-[#FFFEFC] shadow-[0_5px_18px_rgba(46,34,25,0.05)] transition duration-500 hover:-translate-y-1 hover:shadow-[0_18px_35px_rgba(46,34,25,0.12)] sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-4.5rem)/4)] xl:w-[calc((100%-6rem)/5)]"
+                    className="group relative flex self-stretch w-[calc((100%-0.75rem)/2)] shrink-0 snap-start flex-col overflow-hidden rounded-[1.35rem] border border-[#E6DDD4] bg-[#FFFEFC] shadow-[0_5px_18px_rgba(46,34,25,0.05)] transition duration-500 hover:-translate-y-1 hover:shadow-[0_18px_35px_rgba(46,34,25,0.12)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-3.75rem)/4)] xl:w-[calc((100%-5rem)/5)]"
                   >
-                    <div className="relative aspect-[4/4.7] overflow-hidden bg-[#E9E1D8]">
+                    <Link
+                      href={`/shop/${product.slug}`}
+                      aria-label={`View ${product.name}`}
+                      className="absolute inset-0 z-0"
+                    />
+                    <div className="pointer-events-none relative z-10 flex h-full flex-col">
+                    <div className="relative aspect-[4/4.7] shrink-0 overflow-hidden bg-[#E9E1D8]">
                       <img
                         src={sanitizeImageUrl(product.imageUrl)}
                         alt={product.name}
@@ -168,18 +195,22 @@ export default async function FeaturedCategories() {
                         )}
                       </div>
 
-                      {hasDiscount && (
+                      {hasVariantDiscount ? (
+                        <span className="absolute bottom-3 left-3 rounded-full bg-[#D62828] px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-sm sm:bottom-4 sm:left-4">
+                          UP TO {formatDiscountPercentage(maxVariantDiscountPercentage!)}% OFF
+                        </span>
+                      ) : hasDiscount ? (
                         <span className="absolute bottom-3 left-3 rounded-full bg-[#D62828] px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-sm sm:bottom-4 sm:left-4">
                           {discountPercentage}% OFF
                         </span>
-                      )}
+                      ) : null}
 
                       <span className="absolute bottom-3 right-3 flex h-9 w-9 translate-y-2 items-center justify-center rounded-full bg-[#FFFEFC] text-lg text-[#211A16] opacity-0 shadow-md transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
                         →
                       </span>
                     </div>
 
-                    <div className="p-3.5 sm:p-4">
+                    <div className="flex flex-1 flex-col p-3 sm:p-4">
                       <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#A58A78]">
                         {category.name}
                       </p>
@@ -188,11 +219,13 @@ export default async function FeaturedCategories() {
                         {product.name}
                       </h3>
 
-                      <div className="mt-3 border-t border-[#EEE7E0] pt-3">
+                      <div className="mt-auto flex flex-1 flex-col border-t border-[#EEE7E0] pt-2">
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                          <span className="text-sm font-bold text-[#8B6049]">
-                            {formatPrice(sellingPrice)}
-                          </span>
+                          {!hasSizeVariants && (
+                            <span className="text-sm font-bold text-[#8B6049]">
+                              {formatPrice(sellingPrice ?? 0)}
+                            </span>
+                          )}
 
                           {hasDiscount && (
                             <span className="text-xs text-[#9A8D83] line-through">
@@ -201,20 +234,28 @@ export default async function FeaturedCategories() {
                           )}
                         </div>
 
-                        {hasDiscount && (
-                          <p className="mt-1.5 text-base font-extrabold text-[#247A45]">
-                            You save {formatPrice(savings)}
-                          </p>
+                        {!hasSizeVariants && hasDiscount && (
+                          <div className="min-h-[1.875rem]">
+                            <p className="mt-1.5 whitespace-nowrap text-base font-extrabold text-[#247A45]">
+                              You save {formatPrice(savings)}
+                            </p>
+                          </div>
                         )}
 
-                        <div className="mt-3 flex items-center justify-end">
-                          <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#81746B] transition-colors group-hover:text-[#211A16]">
-                            Discover →
-                          </span>
+                        <div className="mt-auto">
+                          <ProductCardActions
+                            productId={product.id}
+                            slug={product.slug}
+                            price={sellingPrice}
+                            hasSizeVariants={hasSizeVariants}
+                            sizeVariants={activeSizeVariants}
+                            customizationMode={product.customizationMode || "QUICK"}
+                          />
                         </div>
                       </div>
                     </div>
-                  </Link>
+                    </div>
+                  </article>
                 );
               })}
             </HomepageCarousel>

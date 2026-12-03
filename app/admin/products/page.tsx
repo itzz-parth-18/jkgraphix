@@ -9,8 +9,14 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Plus, Search, Filter, Edit3, Trash2, Eye, Image as ImageIcon, CheckCircle2, Clock, AlertCircle, Star } from "lucide-react";
 
-export type ProductType = "QUICK_CUSTOMIZE" | "DESIGN_CONSULTATION";
+export type CustomizationMode = "QUICK" | "FULL" | "NONE";
 export type ProductStatus = "DRAFT" | "PUBLISHED" | "OUT_OF_STOCK";
+
+const customizationLabels: Record<CustomizationMode, string> = {
+  QUICK: "Quick Customization",
+  FULL: "Full Customization",
+  NONE: "Ready to Sell",
+};
 
 export interface CategoryModel {
   id: string;
@@ -24,17 +30,17 @@ export interface CategoryModel {
 
 export interface Product {
   id: string;
+  slug: string;
   name: string;
   categoryId: string;
   category?: CategoryModel;
   categoryName?: string;
   price: number;
   basePrice?: number; // Added basePrice here to fix TS error
-  shortDescription: string;
-  fullDescription: string;
+  description: string | null;
   imageUrl: string;
   galleryUrls: string[];
-  productType: ProductType;
+  customizationMode: CustomizationMode;
   status: ProductStatus;
   isFeatured: boolean;
   showOnHomepage: boolean;
@@ -68,6 +74,9 @@ export default function AdminProductsPage() {
         fetch("/api/admin/products"),
         fetch("/api/admin/categories")
       ]);
+      if (!prodRes.ok || !catRes.ok) {
+        throw new Error("Unable to load products or categories.");
+      }
       if (prodRes.ok) {
         const data = await prodRes.json();
         setProducts(Array.isArray(data) ? data : []);
@@ -78,6 +87,7 @@ export default function AdminProductsPage() {
       }
     } catch (error) {
       console.error("Failed to load catalog data", error);
+      alert("Failed to load products or categories. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -91,6 +101,7 @@ export default function AdminProductsPage() {
       
       if (res.ok) {
         setProducts(products.filter((p) => p.id !== id));
+        alert("Product deleted successfully.");
       } else {
         alert(data.error || "Failed to delete product");
       }
@@ -101,9 +112,9 @@ export default function AdminProductsPage() {
 
   const filteredProducts = products.filter((p) => {
     const matchesSearch = (p.name || "").toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          (p.categoryName || "").toLowerCase().includes(searchQuery.toLowerCase());
+                          (categories.find((category) => category.id === p.categoryId)?.name || p.categoryName || "").toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = categoryFilter === "ALL" || p.categoryId === categoryFilter || p.categoryName === categoryFilter;
-    const matchesType = typeFilter === "ALL" || p.productType === typeFilter;
+    const matchesType = typeFilter === "ALL" || p.customizationMode === typeFilter;
     const matchesStatus = statusFilter === "ALL" || p.status === statusFilter;
     return matchesSearch && matchesCategory && matchesType && matchesStatus;
   });
@@ -156,8 +167,9 @@ export default function AdminProductsPage() {
             className="bg-[#F9F6F2] border border-[#EFE8E2] px-3 py-2 rounded-xl text-xs font-medium text-[#2C2320] focus:outline-none focus:border-[#C89A84]"
           >
             <option value="ALL">All Types</option>
-            <option value="QUICK_CUSTOMIZE">Quick Customize</option>
-            <option value="DESIGN_CONSULTATION">Design Consultation</option>
+            <option value="QUICK">{customizationLabels.QUICK}</option>
+            <option value="FULL">{customizationLabels.FULL}</option>
+            <option value="NONE">{customizationLabels.NONE}</option>
           </select>
 
           <select
@@ -182,7 +194,7 @@ export default function AdminProductsPage() {
                 <th className="py-4 px-6">Name</th>
                 <th className="py-4 px-6">Category</th>
                 <th className="py-4 px-6">Price</th>
-                <th className="py-4 px-6">Product Type</th>
+                <th className="py-4 px-6">Customization Mode</th>
                 <th className="py-4 px-6">Status</th>
                 <th className="py-4 px-6">Featured</th>
                 <th className="py-4 px-6 text-right">Actions</th>
@@ -210,15 +222,16 @@ export default function AdminProductsPage() {
                       </td>
                       <td className="py-4 px-6">
                         <p className="font-semibold text-[#1F1816]">{product.name}</p>
-                        <p className="text-xs text-[#6E625C] line-clamp-1">{product.shortDescription}</p>
+                        <p className="text-xs text-[#6E625C] line-clamp-1">{product.description}</p>
                       </td>
                       <td className="py-4 px-6 font-medium text-[#2C2320]">{displayCategory}</td>
                       <td className="py-4 px-6 font-medium text-[#1F1816]">₹{(product.basePrice ?? product.price ?? 0).toLocaleString("en-IN")}</td>
                       <td className="py-4 px-6">
                         <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium ${
-                          product.productType === "QUICK_CUSTOMIZE" ? "bg-amber-50 text-amber-800" : "bg-purple-50 text-purple-800"
+                          product.customizationMode === "QUICK" ? "bg-amber-50 text-amber-800" :
+                          product.customizationMode === "FULL" ? "bg-purple-50 text-purple-800" : "bg-emerald-50 text-emerald-800"
                         }`}>
-                          {product.productType === "QUICK_CUSTOMIZE" ? "Quick Customize" : "Design Consultation"}
+                          {customizationLabels[product.customizationMode]}
                         </span>
                       </td>
                       <td className="py-4 px-6">
@@ -243,7 +256,7 @@ export default function AdminProductsPage() {
                       </td>
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <Link href={`/shop/${product.id}`} target="_blank" className="p-2 rounded-lg bg-[#F9F6F2] hover:bg-[#EFE8E2] text-[#6E625C] hover:text-[#1F1816] transition" title="View"><Eye className="w-4 h-4" /></Link>
+                          <Link href={`/shop/${encodeURIComponent(product.slug)}`} target="_blank" className="p-2 rounded-lg bg-[#F9F6F2] hover:bg-[#EFE8E2] text-[#6E625C] hover:text-[#1F1816] transition" title="View"><Eye className="w-4 h-4" /></Link>
                           <Link href={`/admin/products/edit/${product.id}`} className="p-2 rounded-lg bg-[#F9F6F2] hover:bg-[#EFE8E2] text-[#6E625C] hover:text-[#1F1816] transition" title="Edit"><Edit3 className="w-4 h-4" /></Link>
                           <button onClick={() => handleDelete(product.id)} className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Delete"><Trash2 className="w-4 h-4" /></button>
                         </div>

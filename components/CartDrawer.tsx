@@ -11,6 +11,7 @@ export type CartItem = {
   quantity: number;
   image: string;
   customizations?: Record<string, any>;
+  selectedSize?: string | null;
 };
 
 interface CartDrawerProps {
@@ -186,6 +187,9 @@ export default function CartDrawer({
                       <p className="text-xs font-semibold text-espresso">
                         ₹{itemPrice.toFixed(2)}
                       </p>
+                      {item.selectedSize && (
+                        <p className="text-xs text-taupe">Size: {item.selectedSize}</p>
+                      )}
 
                       {/* Quantity Controls */}
                       <div className="flex min-w-0 items-center gap-2 pt-1">

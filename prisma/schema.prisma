@@ -7,40 +7,59 @@ datasource db {
 }
 
 model Product {
-  id                      String        @id @default(cuid())
+  id                      String               @id @default(cuid())
   name                    String
-  slug                    String        @unique
+  slug                    String               @unique
   description             String?
-  basePrice               Float         @default(0)
-  sku                     String?       @unique
+  basePrice               Float                @default(0)
+  sku                     String?              @unique
   imageUrl                String?
-  galleryUrls             String[]      @default([])
-  status                  String        @default("PUBLISHED")
-  createdAt               DateTime      @default(now())
-  updatedAt               DateTime      @updatedAt
+  galleryUrls             String[]             @default([])
+  status                  String               @default("PUBLISHED")
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
   categoryId              String?
-  isFeatured              Boolean       @default(false)
-  isSeasonal              Boolean       @default(false)
-  isBestSeller            Boolean       @default(false)
-  isOnSale                Boolean       @default(false)
-  compareAtPrice Float?
-isBestValue     Boolean @default(false)
-isMostPopular           Boolean       @default(false)
-  productType             ProductType   @default(QUICK_CUSTOMIZE)
-  showOnHomepage          Boolean       @default(false)
-  maxPhotoUploads         Int           @default(1)
-  requiresPhoto           Boolean       @default(false)
-  allowMultiplePhotos     Boolean       @default(false)
-  photoMinCount           Int           @default(0)
-  photoMaxCount           Int           @default(1)
-  requiresCustomName      Boolean       @default(false)
-  requiresCustomMessage   Boolean       @default(false)
-  requiresAdditionalNotes Boolean       @default(false)
-  requiresDeliveryDate    Boolean       @default(false)
+  customizationMode       CustomizationMode    @default(QUICK)
+  isFeatured              Boolean              @default(false)
+  isSeasonal              Boolean              @default(false)
+  isBestSeller            Boolean              @default(false)
+  isOnSale                Boolean              @default(false)
+  compareAtPrice          Float?
+  isBestValue             Boolean              @default(false)
+  isMostPopular           Boolean              @default(false)
+  productType             ProductType          @default(QUICK_CUSTOMIZE)
+  showOnHomepage          Boolean              @default(false)
+  maxPhotoUploads         Int                  @default(1)
+  requiresPhoto           Boolean              @default(false)
+  allowMultiplePhotos     Boolean              @default(false)
+  photoMinCount           Int                  @default(0)
+  photoMaxCount           Int                  @default(1)
+  requiresCustomName      Boolean              @default(false)
+  requiresCustomMessage   Boolean              @default(false)
+  requiresAdditionalNotes Boolean              @default(false)
+  requiresDeliveryDate    Boolean              @default(false)
   cartItems               CartItem[]
+  sizeVariants            ProductSizeVariant[]
   customFields            CustomField[]
   orderItems              OrderItem[]
-  category                Category?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category                Category?            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+}
+
+model ProductSizeVariant {
+  id            String     @id @default(cuid())
+  productId     String
+  size          String
+  price         Decimal    @db.Decimal(10, 2)
+  originalPrice Decimal?   @db.Decimal(10, 2)
+  isActive      Boolean    @default(true)
+  sortOrder     Int        @default(0)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  product       Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems     CartItem[]
+
+  @@unique([productId, size])
+  @@index([productId, isActive, sortOrder])
 }
 
 model Category {
@@ -110,6 +129,7 @@ model OrderItem {
   productId      String?
   quantity       Int      @default(1)
   unitPrice      Decimal  @db.Decimal(10, 2)
+  selectedSize   String?
   customizations Json?
   productImage   String?
   productName    String
@@ -136,16 +156,19 @@ model Cart {
 }
 
 model CartItem {
-  id             String   @id @default(cuid())
-  cartId         String
-  productId      String
-  quantity       Int      @default(1)
-  customizations Json?
-  createdAt      DateTime @default(now())
-  cart           Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id                   String              @id @default(cuid())
+  cartId               String
+  productId            String
+  productSizeVariantId String?
+  quantity             Int                 @default(1)
+  customizations       Json?
+  createdAt            DateTime            @default(now())
+  cart                 Cart                @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product              Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productSizeVariant   ProductSizeVariant? @relation(fields: [productSizeVariantId], references: [id], onDelete: SetNull)
 
   @@index([cartId])
+  @@index([productSizeVariantId])
 }
 
 model User {
@@ -282,4 +305,10 @@ enum ServiceTypeStatus {
 enum ProductType {
   QUICK_CUSTOMIZE
   DESIGN_CONSULTATION
+}
+
+enum CustomizationMode {
+  QUICK
+  FULL
+  NONE
 }

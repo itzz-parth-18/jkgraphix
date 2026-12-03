@@ -203,6 +203,11 @@ export default async function OrderDetailsPage({
                       <h3 className="font-semibold text-lg text-[#1F1816]">
                         {item.productName}
                       </h3>
+                      {item.selectedSize && (
+                        <p className="mt-1 text-sm font-medium text-[#6E625C]">
+                          Size: {item.selectedSize}
+                        </p>
+                      )}
 
                       <p className="mt-1 text-sm text-[#6E625C]">
                         Quantity:{" "}

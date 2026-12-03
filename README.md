@@ -16,6 +16,14 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Product customization
+
+The product's customization mode controls the storefront: QUICK collects personalization,
+FULL also requires a WhatsApp consultation contact, and NONE is ready to purchase without
+customization. Product and category types remain separate classifications. Cart and checkout
+validate against current product requirements; customers may need to remove and re-add an
+item if its requirements change. Existing order snapshots are not modified.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

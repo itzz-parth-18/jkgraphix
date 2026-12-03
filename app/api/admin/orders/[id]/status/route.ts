@@ -38,21 +38,28 @@ export async function PATCH(
 
   const { id } = await params;
 
-  const body = await request.json();
+  try {
+    const body = await request.json();
+    const status = body.status;
+    const paymentStatus = body.paymentStatus;
+    if (
+      (!status && !paymentStatus) ||
+      (status !== undefined && !Object.values(OrderStatus).includes(status)) ||
+      (paymentStatus !== undefined && !Object.values(PaymentStatus).includes(paymentStatus))
+    ) {
+      return NextResponse.json({ message: "Invalid status" }, { status: 400 });
+    }
 
-const status = body.status as OrderStatus | undefined;
-const paymentStatus =
-  body.paymentStatus as PaymentStatus | undefined;
-
-  const order = await prisma.order.update({
-  where: {
-    id,
-  },
-  data: {
-    ...(status && { status }),
-    ...(paymentStatus && { paymentStatus }),
-  },
-});
-
-return NextResponse.json(order);
+    const order = await prisma.order.update({
+      where: { id },
+      data: {
+        ...(status && { status }),
+        ...(paymentStatus && { paymentStatus }),
+      },
+    });
+    return NextResponse.json(order);
+  } catch (error) {
+    console.error("Failed to update order status:", error);
+    return NextResponse.json({ message: "Failed to update order status" }, { status: 500 });
+  }
 }

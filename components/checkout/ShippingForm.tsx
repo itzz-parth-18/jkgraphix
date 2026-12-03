@@ -111,7 +111,9 @@ export default function ShippingForm({
 
       if (!response.ok) {
         setError(
-          result.error ??
+          (Array.isArray(result.validationErrors) && result.validationErrors.length > 0
+            ? `${result.error} ${result.validationErrors.join(" ")} Remove the item and add it again with the required details.`
+            : result.error) ??
             result.message ??
             "Failed to save shipping information."
         );

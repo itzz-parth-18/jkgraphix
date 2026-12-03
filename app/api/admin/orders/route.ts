@@ -36,7 +36,20 @@ export async function GET() {
     const formattedConsultations: any[] = [];
 
     dbOrders.forEach((order) => {
-      const item: any = order.items?.[0] || {};
+      const consultationContacts = order.items.flatMap((orderItem) => {
+        const data = orderItem.customizations;
+        if (!data || typeof data !== "object" || Array.isArray(data)) return [];
+        const number = data.whatsappNumber || data.whatsapp;
+        return typeof number === "string" && number.trim()
+          ? [{ productName: orderItem.productName, whatsappNumber: number }]
+          : [];
+      });
+      const item: any = order.items.find((orderItem) => {
+        const data = orderItem.customizations;
+        if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+        const number = data.whatsappNumber || data.whatsapp;
+        return typeof number === "string" && number.trim().length > 0;
+      }) || order.items?.[0] || {};
       const customData = (item.customizations as any) || {};
 
       let photos: string[] = [];
@@ -56,12 +69,9 @@ export async function GET() {
           ? productCategory
           : productCategory?.name || "Uncategorized";
 
-      // Bulletproof check: Look at BOTH the category and the product.
-      // Convert to uppercase to handle any Prisma enum variations (like DESIGN_CONSULTATION).
-      const pType = String(item.product?.productType || "").toUpperCase();
-      const cType = String(productCategory?.type || "").toUpperCase();
-
-      const isConsultation = pType.includes("CONSULTATION") || cType.includes("CONSULTATION");
+      const isConsultation =
+        consultationContacts.length > 0 ||
+        item.product?.customizationMode === "FULL";
 
       if (isConsultation) {
         formattedConsultations.push({
@@ -72,7 +82,8 @@ export async function GET() {
           email: order.customerEmail || "—",
           // ADD THIS LINE BELOW:
           whatsappNumber: customData.whatsappNumber || customData.whatsapp || customData.phone || "Not provided",
-          productName: item.product?.name || "Custom Product",
+          consultationContacts,
+          productName: item.productName || item.product?.name || "Custom Product",
           category: categoryName,
           description: customData.notes || customData.description || "No description provided",
           referenceImages: photos,
@@ -92,7 +103,7 @@ export async function GET() {
           phone: order.customerPhone || "—",
           email: order.customerEmail || "—",
           address: order.shippingAddress || "—",
-          productName: item.product?.name || "Custom Product",
+          productName: item.productName || item.product?.name || "Custom Product",
           category: categoryName,
           amount: Number(order.totalAmount) || 0,
           paymentMethod: "Online",

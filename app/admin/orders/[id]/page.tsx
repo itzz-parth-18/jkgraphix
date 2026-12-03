@@ -132,6 +132,11 @@ export default async function AdminOrderPage({
                   <h3 className="font-semibold">
                     {item.productName}
                   </h3>
+                  {item.selectedSize && (
+                    <p className="text-[#6E625C]">
+                      Size: {item.selectedSize}
+                    </p>
+                  )}
 
                   <p className="text-[#6E625C]">
                     Qty: {item.quantity}

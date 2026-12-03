@@ -17,6 +17,7 @@ const statuses: OrderStatus[] = [
   "SHIPPED",
   "DELIVERED",
   "COMPLETED",
+  "CANCELLED",
 ];
 
 export default function OrderStatusSelect({
@@ -35,6 +36,7 @@ export default function OrderStatusSelect({
   ) {
     setLoading(true);
 
+    try {
     const response = await fetch(
       `/api/admin/orders/${orderId}/status`,
       {
@@ -49,10 +51,17 @@ export default function OrderStatusSelect({
     );
 
     if (response.ok) {
+      setStatus(value);
       router.refresh();
+    } else {
+      alert("Failed to update order status");
     }
-
+    } catch (error) {
+      console.error("Failed to update order status", error);
+      alert("Failed to update order status");
+    } finally {
     setLoading(false);
+    }
   }
 
   return (
@@ -67,8 +76,6 @@ export default function OrderStatusSelect({
         disabled={loading}
         onChange={(e) => {
           const value = e.target.value as OrderStatus;
-
-          setStatus(value);
 
           updateStatus(value);
         }}

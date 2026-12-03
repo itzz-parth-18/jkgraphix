@@ -55,18 +55,19 @@ if (!order) {
   );
 }
 
-// Permanently delete the order.
-// OrderItem records are automatically deleted because
-// the Prisma relation uses onDelete: Cascade.
-await prisma.order.delete({
+await prisma.order.update({
   where: {
     id,
+  },
+  data: {
+    adminDeletedAt: new Date(),
+    adminDeletedById: admin.id,
   },
 });
 
 return NextResponse.json({
   success: true,
-  message: "Order deleted successfully",
+  message: "Order removed from the admin list",
   orderId: id,
 });
   } catch (error) {

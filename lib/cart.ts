@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { customizationForMode } from "@/lib/product-customization";
 
 export async function getCart(userId?: string) {
   let resolvedUserId = userId;
@@ -36,6 +37,7 @@ export async function getCart(userId?: string) {
         include: {
           items: {
             include: {
+              productSizeVariant: true,
               product: {
                 include: {
                   customFields: {
@@ -52,7 +54,14 @@ export async function getCart(userId?: string) {
     },
   });
 
-  return user?.cart ?? null;
+  if (!user?.cart) return null;
+  return {
+    ...user.cart,
+    items: user.cart.items.map((item) => ({
+      ...item,
+      customizations: customizationForMode(item.product.customizationMode, item.customizations),
+    })),
+  };
 }
 
 /**
@@ -69,12 +78,31 @@ export async function getPaymentCart(userId: string) {
     include: {
       items: {
         include: {
+          productSizeVariant: true,
           product: {
             select: {
               id: true,
               name: true,
               imageUrl: true,
               basePrice: true,
+              customizationMode: true,
+              requiresPhoto: true,
+              allowMultiplePhotos: true,
+              photoMinCount: true,
+              photoMaxCount: true,
+              requiresCustomName: true,
+              requiresCustomMessage: true,
+              requiresAdditionalNotes: true,
+              requiresDeliveryDate: true,
+              customFields: {
+                select: { id: true, label: true, isRequired: true },
+              },
+              sizeVariants: {
+                select: {
+                  id: true,
+                  isActive: true,
+                },
+              },
             },
           },
         },

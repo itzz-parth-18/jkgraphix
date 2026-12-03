@@ -12,7 +12,7 @@ export async function GET() {
     const categories = await (prisma as any).category.findMany({
       include: { _count: { select: { products: true } } },
       orderBy: { displayOrder: "asc" },
-    }).catch(() => []);
+    });
 
     const formatted = categories.map((c: any) => ({
       ...c,
@@ -21,7 +21,8 @@ export async function GET() {
 
     return NextResponse.json(formatted, { status: 200 });
   } catch (error) {
-    return NextResponse.json([], { status: 200 });
+    console.error("Error fetching categories:", error);
+    return NextResponse.json({ error: "Failed to fetch categories" }, { status: 500 });
   }
 }
 
