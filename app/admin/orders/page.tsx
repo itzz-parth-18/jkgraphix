@@ -17,7 +17,7 @@ export type OrderStatus =
   | "COMPLETED"
   | "CANCELLED";
 
-export type PaymentStatus = "PENDING" | "PAID" | "REFUNDED";
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED";
 
 export interface Order {
   id: string;
@@ -50,6 +50,7 @@ export interface Consultation {
   phone: string;
   email: string;
   whatsappNumber?: string;
+  consultationContacts?: Array<{ productName: string; whatsappNumber: string }>;
   productName: string;
   category: string | { name?: string };
   description: string;
@@ -76,7 +77,6 @@ export default function AdminOrdersPage() {
   // Selected item modals
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [selectedConsultation, setSelectedConsultation] = useState<Consultation | null>(null);
-  const [newNote, setNewNote] = useState("");
 
   useEffect(() => {
     fetchData();
@@ -96,6 +96,7 @@ export default function AdminOrdersPage() {
       setConsultations(data.consultations || []);
     } catch (error) {
       console.error("Failed to load orders data:", error);
+      alert("Failed to load orders.");
     } finally {
       setLoading(false);
     }
@@ -118,6 +119,8 @@ export default function AdminOrdersPage() {
         if (selectedConsultation && selectedConsultation.id === id) {
           setSelectedConsultation({ ...selectedConsultation, orderStatus: newStatus });
         }
+      } else {
+        alert("Failed to update status");
       }
     } catch (error) {
       alert("Failed to update status");
@@ -141,40 +144,16 @@ export default function AdminOrdersPage() {
         if (selectedConsultation && selectedConsultation.id === id) {
           setSelectedConsultation({ ...selectedConsultation, paymentStatus: newPaymentStatus });
         }
+      } else {
+        alert("Failed to update payment status");
       }
     } catch (error) {
       alert("Failed to update payment status");
     }
   };
 
-  const handleAddInternalNote = async (id: string, type: "order" | "consultation") => {
-    if (!newNote.trim()) return;
-    try {
-      const endpoint = type === "order" ? `/api/admin/orders/${id}/notes` : `/api/admin/consultations/${id}/notes`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ note: newNote }),
-      });
-      if (res.ok) {
-        if (type === "order" && selectedOrder) {
-          const updatedNotes = [...selectedOrder.internalNotes, newNote];
-          setSelectedOrder({ ...selectedOrder, internalNotes: updatedNotes });
-          setOrders(orders.map(o => o.id === id ? { ...o, internalNotes: updatedNotes } : o));
-        } else if (type === "consultation" && selectedConsultation) {
-          const updatedNotes = [...selectedConsultation.internalNotes, newNote];
-          setSelectedConsultation({ ...selectedConsultation, internalNotes: updatedNotes });
-          setConsultations(consultations.map(c => c.id === id ? { ...c, internalNotes: updatedNotes } : c));
-        }
-        setNewNote("");
-      }
-    } catch (error) {
-      alert("Failed to add note");
-    }
-  };
-
   const handleDeleteOrder = async (id: string) => {
-    if (!confirm("Are you sure you want to permanently delete this order?")) return;
+    if (!confirm("Remove this order from the admin list? Its order history will be preserved.")) return;
     try {
       const res = await fetch(`/api/admin/orders/${id}`, { method: "DELETE" });
       if (res.ok) {
@@ -182,6 +161,8 @@ export default function AdminOrdersPage() {
         setConsultations(consultations.filter(c => c.id !== id));
         setSelectedOrder(null);
         setSelectedConsultation(null);
+      } else {
+        alert("Failed to remove order");
       }
     } catch (error) {
       alert("Failed to delete order");
@@ -293,7 +274,7 @@ export default function AdminOrdersPage() {
             <option value="ALL">All Payments</option>
             <option value="PENDING">Pending</option>
             <option value="PAID">Paid</option>
-            <option value="REFUNDED">Refunded</option>
+            <option value="FAILED">Failed</option>
           </select>
         </div>
       </div>
@@ -564,36 +545,6 @@ export default function AdminOrdersPage() {
               </select>
             </div>
 
-            {/* Internal Notes Section */}
-            <div className="space-y-3 bg-[#FFF9F5] p-4 rounded-xl border border-[#F3E5DC]">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#8C5A40]">Internal Admin Notes (Hidden from Customer)</h4>
-              <div className="space-y-2 max-h-32 overflow-y-auto">
-                {selectedOrder.internalNotes.length === 0 ? (
-                  <p className="text-xs text-[#8C7A72]">No internal notes added yet.</p>
-                ) : (
-                  selectedOrder.internalNotes.map((note, i) => (
-                    <div key={i} className="text-xs bg-white p-2.5 rounded-lg border border-[#F3E5DC] text-[#2C2320]">
-                      {note}
-                    </div>
-                  ))
-                )}
-              </div>
-              <div className="flex gap-2 pt-2">
-                <input
-                  type="text"
-                  placeholder="Add internal note..."
-                  value={newNote}
-                  onChange={(e) => setNewNote(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-[#F3E5DC] rounded-xl text-xs focus:outline-none focus:border-[#C89A84]"
-                />
-                <button
-                  onClick={() => handleAddInternalNote(selectedOrder.id, "order")}
-                  className="bg-[#1F1816] text-white px-4 py-2 rounded-xl text-xs font-medium hover:bg-[#322724]"
-                >
-                  Add Note
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}
@@ -654,9 +605,17 @@ export default function AdminOrdersPage() {
                 {/* NEW WHATSAPP FIELD */}
                 <div className="bg-green-50 border border-green-100 p-2.5 rounded-lg mb-3">
                   <span className="text-green-800 text-xs font-semibold uppercase tracking-wider">Provided WhatsApp Number:</span>
-                  <p className="font-bold text-green-900 text-base">
-  {selectedConsultation.whatsappNumber || selectedConsultation.phone || "Not provided"}
-</p>
+                  {selectedConsultation.consultationContacts?.length ? (
+                    selectedConsultation.consultationContacts.map((contact, index) => (
+                      <p key={index} className="font-bold text-green-900 text-base">
+                        {contact.productName}: {contact.whatsappNumber}
+                      </p>
+                    ))
+                  ) : (
+                    <p className="font-bold text-green-900 text-base">
+                      {selectedConsultation.whatsappNumber || selectedConsultation.phone || "Not provided"}
+                    </p>
+                  )}
                 </div>
                 
                 <div><span className="text-[#6E625C] text-xs">Description / Notes:</span> <p className="text-[#2C2320]">{selectedConsultation.description}</p></div>
@@ -696,36 +655,6 @@ export default function AdminOrdersPage() {
               </select>
             </div>
 
-            {/* Internal Notes */}
-            <div className="space-y-3 bg-[#FFF9F5] p-4 rounded-xl border border-[#F3E5DC]">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#8C5A40]">Internal Admin Notes (Hidden from Customer)</h4>
-              <div className="space-y-2 max-h-32 overflow-y-auto">
-                {selectedConsultation.internalNotes.length === 0 ? (
-                  <p className="text-xs text-[#8C7A72]">No internal notes added yet.</p>
-                ) : (
-                  selectedConsultation.internalNotes.map((note, i) => (
-                    <div key={i} className="text-xs bg-white p-2.5 rounded-lg border border-[#F3E5DC] text-[#2C2320]">
-                      {note}
-                    </div>
-                  ))
-                )}
-              </div>
-              <div className="flex gap-2 pt-2">
-                <input
-                  type="text"
-                  placeholder="Add internal note..."
-                  value={newNote}
-                  onChange={(e) => setNewNote(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-[#F3E5DC] rounded-xl text-xs focus:outline-none focus:border-[#C89A84]"
-                />
-                <button
-                  onClick={() => handleAddInternalNote(selectedConsultation.id, "consultation")}
-                  className="bg-[#1F1816] text-white px-4 py-2 rounded-xl text-xs font-medium hover:bg-[#322724]"
-                >
-                  Add Note
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}

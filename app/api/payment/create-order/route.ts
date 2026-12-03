@@ -4,6 +4,7 @@ import { getPaymentCart } from "@/lib/cart";
 import { prisma } from "@/lib/prisma";
 import { razorpay } from "@/lib/razorpay";
 import { calculateShippingCost } from "@/lib/shipping";
+import { customizationForMode, validateCustomizations } from "@/lib/product-customization";
 import {
   PaymentStatus,
   OrderStatus,
@@ -43,9 +44,8 @@ export async function POST() {
      * 2. Fetch only the cart/product data required
      *    for payment and order creation.
      *
-     * getPaymentCart() intentionally does NOT fetch
-     * product customFields because they are not needed
-     * to calculate the payment amount.
+     * Product customization requirements are also fetched
+     * so they can be checked before an order is created.
      */
     const cartStart = performance.now();
 
@@ -67,12 +67,47 @@ export async function POST() {
      */
     const calculationStart = performance.now();
 
-    const subtotal = cart.items.reduce(
-      (total, item) =>
-        total +
-        Number(item.product.basePrice) * item.quantity,
-      0
-    );
+    for (const item of cart.items) {
+      const customizationErrors = validateCustomizations(item.product, item.customizations);
+      if (customizationErrors.length > 0) {
+        return NextResponse.json(
+          { error: `Please update the customization for ${item.product.name}.`, validationErrors: customizationErrors },
+          { status: 409 }
+        );
+      }
+      if (item.productSizeVariantId) {
+        if (
+          !item.productSizeVariant ||
+          !item.productSizeVariant.isActive ||
+          item.productSizeVariant.productId !== item.productId
+        ) {
+          return NextResponse.json(
+            {
+              error:
+                "A selected size is no longer available. Please update your cart.",
+            },
+            { status: 409 }
+          );
+        }
+      } else {
+        if (item.product.sizeVariants.length > 0) {
+          return NextResponse.json(
+            {
+              error:
+                "Please select a size for this product before checkout.",
+            },
+            { status: 409 }
+          );
+        }
+      }
+    }
+
+    const subtotal = cart.items.reduce((total, item) => {
+      const unitPrice = item.productSizeVariant?.isActive
+        ? Number(item.productSizeVariant.price)
+        : Number(item.product.basePrice);
+      return total + unitPrice * item.quantity;
+    }, 0);
 
     if (!Number.isFinite(subtotal) || subtotal <= 0) {
       return NextResponse.json(
@@ -199,9 +234,18 @@ export async function POST() {
             productName: item.product.name,
             productImage: item.product.imageUrl,
             quantity: item.quantity,
-            unitPrice: item.product.basePrice,
-            customizations:
-              item.customizations as Prisma.InputJsonValue,
+            unitPrice: item.productSizeVariant?.isActive
+              ? item.productSizeVariant.price
+              : item.product.basePrice,
+            selectedSize: item.productSizeVariant?.isActive
+              ? item.productSizeVariant.size
+              : null,
+            customizations: customizationForMode(
+              item.product.customizationMode,
+              item.customizations === null
+                ? undefined
+                : item.customizations as Prisma.InputJsonValue
+            ),
           })),
         },
       },

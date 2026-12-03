@@ -6,6 +6,10 @@ import type { Metadata } from "next";
 import ProductGrid from "@/components/shop/ProductGrid";
 import EmptyState from "@/components/shop/EmptyState";
 import Pagination from "@/components/shop/Pagination";
+import {
+  getLowestActiveVariantPrice,
+  getMaximumActiveVariantDiscount,
+} from "@/lib/product-variant-pricing";
 
 export const metadata: Metadata = {
   title: "Shop Custom Printing & Keepsakes",
@@ -149,6 +153,19 @@ export default async function ShopPage({ searchParams }: Props) {
         description: true,
         basePrice: true,
         compareAtPrice: true,
+        customizationMode: true,
+        sizeVariants: {
+          orderBy: {
+            sortOrder: "asc",
+          },
+          select: {
+            id: true,
+            size: true,
+            price: true,
+            originalPrice: true,
+            isActive: true,
+          },
+        },
         isBestSeller: true,
         isMostPopular: true,
         isBestValue: true,
@@ -172,30 +189,50 @@ export default async function ShopPage({ searchParams }: Props) {
   );
 
   // Format product data.
-  const formattedProducts = products.map((product: any) => ({
-    id: product.id,
-    name: product.name,
-    slug: product.slug,
-    description:
-      product.description?.length > PRODUCT_CARD_DESCRIPTION_LENGTH
-        ? `${product.description.slice(
-            0,
-            PRODUCT_CARD_DESCRIPTION_LENGTH
-          )}...`
-        : product.description ?? "",
-    price: Number(product.basePrice) || 0,
-    compareAtPrice:
-      product.compareAtPrice != null
-        ? Number(product.compareAtPrice)
-        : null,
-    isBestSeller: Boolean(product.isBestSeller),
-    isMostPopular: Boolean(product.isMostPopular),
-    isBestValue: Boolean(product.isBestValue),
-    isOnSale: Boolean(product.isOnSale),
-    imageUrl: sanitizeImageUrl(product.imageUrl),
-    category: product.category?.name || "Uncategorized",
-    categoryType: product.category?.type,
-  }));
+  const formattedProducts = products.map((product: any) => {
+    const hasSizeVariants = product.sizeVariants.length > 0;
+
+    return {
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      description:
+        product.description?.length > PRODUCT_CARD_DESCRIPTION_LENGTH
+          ? `${product.description.slice(
+              0,
+              PRODUCT_CARD_DESCRIPTION_LENGTH
+            )}...`
+          : product.description ?? "",
+      price: hasSizeVariants
+        ? getLowestActiveVariantPrice(product.sizeVariants)
+        : Number(product.basePrice) || 0,
+      hasSizeVariants,
+      maxVariantDiscountPercentage: getMaximumActiveVariantDiscount(
+        product.sizeVariants
+      ),
+      sizeVariants: product.sizeVariants
+        .filter((variant: { isActive: boolean }) => variant.isActive)
+        .map(
+          (variant: { id: string; size: string; price: number | string }) => ({
+            id: variant.id,
+            size: variant.size,
+            price: Number(variant.price),
+          })
+        ),
+      customizationMode: product.customizationMode || "QUICK",
+      compareAtPrice:
+        !hasSizeVariants && product.compareAtPrice != null
+          ? Number(product.compareAtPrice)
+          : null,
+      isBestSeller: Boolean(product.isBestSeller),
+      isMostPopular: Boolean(product.isMostPopular),
+      isBestValue: Boolean(product.isBestValue),
+      isOnSale: Boolean(product.isOnSale),
+      imageUrl: sanitizeImageUrl(product.imageUrl),
+      category: product.category?.name || "Uncategorized",
+      categoryType: product.category?.type,
+    };
+  });
 
   return (
     <div className="min-h-screen bg-[#F9F6F2]">

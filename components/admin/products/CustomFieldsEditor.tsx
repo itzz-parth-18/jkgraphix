@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Props = {
   productId: string;
@@ -19,6 +19,8 @@ export default function CustomFieldsEditor({
   productId,
 }: Props) {
   const [fields, setFields] = useState<CustomField[]>([]);
+  const [deletingFieldId, setDeletingFieldId] = useState<string | null>(null);
+  const pendingSaves = useRef(new Map<string, Promise<void>>());
   useEffect(() => {
   loadFields();
 }, [productId]);
@@ -29,17 +31,20 @@ const loadFields = async () => {
       `/api/admin/products/${productId}/custom-fields`
     );
 
-    if (!res.ok) return;
+    if (!res.ok) throw new Error("Failed to load custom fields");
 
     const data = await res.json();
 
     setFields(data);
   } catch (error) {
     console.error(error);
+    alert("Failed to load custom fields");
   }
 };
 
-const saveField = async (field: CustomField) => {
+const saveField = (field: CustomField) => {
+  const previous = pendingSaves.current.get(field.id) ?? Promise.resolve();
+  const next = previous.then(async () => {
   try {
     const res = await fetch(
       `/api/admin/custom-fields/${field.id}`,
@@ -57,7 +62,10 @@ const saveField = async (field: CustomField) => {
     }
   } catch (error) {
     console.error(error);
+    alert("Failed to save custom field. Please edit it again to retry.");
   }
+  });
+  pendingSaves.current.set(field.id, next);
 };
 
   return (
@@ -115,8 +123,9 @@ const saveField = async (field: CustomField) => {
 
      <div className="mt-6 space-y-4">
   {fields.map((field) => (
-    <div
+    <fieldset
       key={field.id}
+      disabled={deletingFieldId === field.id}
       className="rounded-xl border border-[#EFE8E2] bg-[#F9F6F2] p-5 space-y-4"
     >
       {/* Field Label */}
@@ -237,7 +246,10 @@ const saveField = async (field: CustomField) => {
       <button
         type="button"
         onClick={async () => {
+  if (!confirm("Delete this custom field?")) return;
+  setDeletingFieldId(field.id);
   try {
+    await pendingSaves.current.get(field.id);
     const res = await fetch(
       `/api/admin/custom-fields/${field.id}`,
       {
@@ -255,13 +267,16 @@ const saveField = async (field: CustomField) => {
     );
   } catch (error) {
     console.error(error);
+    alert("Failed to delete custom field");
+  } finally {
+    setDeletingFieldId(null);
   }
 }}
         className="rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100"
       >
         Delete Field
       </button>
-    </div>
+    </fieldset>
   ))}
 </div>
     </div>

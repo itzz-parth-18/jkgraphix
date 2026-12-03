@@ -21,11 +21,13 @@ import { OurFileRouter } from "@/app/api/uploadthing/core";
 type Props = {
   product: any;
   relatedProducts: any[];
+  initialVariantId?: string;
 };
 
 export default function ProductDetailClient({
   product,
   relatedProducts,
+  initialVariantId,
 }: Props) {
   const { data: session, status: sessionStatus } = useSession();
 
@@ -101,7 +103,22 @@ export default function ProductDetailClient({
 
   const [whatsappNumber, setWhatsappNumber] = useState("");
 
-  const isCR = product.productType === "DESIGN_CONSULTATION";
+  const isCR = product.customizationMode === "FULL";
+  const [selectedVariantId, setSelectedVariantId] = useState(initialVariantId || "");
+  const selectedVariant = product.sizeVariants.find(
+    (variant: { id: string }) => variant.id === selectedVariantId
+  );
+  const selectedPrice = product.hasSizeVariants
+    ? selectedVariant?.price
+    : Number(product.basePrice);
+  const displayPrice = selectedPrice ?? (
+    product.sizeVariants.length > 0
+      ? Math.min(...product.sizeVariants.map((variant: { price: number }) => variant.price))
+      : null
+  );
+  const originalPrice = product.hasSizeVariants
+    ? selectedVariant?.originalPrice
+    : product.compareAtPrice;
 
   /*
    * ---------------------------------------------------------
@@ -181,9 +198,9 @@ export default function ProductDetailClient({
     /*
      * Product-level photo requirement
      */
-    if (requiresPhoto && photoUrls.length < photoMinCount) {
+    if (requiresPhoto && photoUrls.length < Math.max(1, photoMinCount)) {
       errors.push(
-        photoMinCount === 1
+        photoMinCount <= 1
           ? "Photo upload is required"
           : `${photoMinCount} photos are required`
       );
@@ -278,6 +295,7 @@ export default function ProductDetailClient({
             "Custom Item",
           price: Number(
             item.price ??
+              item.productSizeVariant?.price ??
               item.basePrice ??
               item.product?.basePrice ??
               0
@@ -288,6 +306,7 @@ export default function ProductDetailClient({
             item.imageUrl ||
             item.product?.imageUrl ||
             "",
+          selectedSize: item.productSizeVariant?.size || null,
           customizations: item.customizations || {},
         }));
 
@@ -334,7 +353,12 @@ export default function ProductDetailClient({
   };
 
   const handleAddToCart = async () => {
-    if (!validateCustomFields()) {
+    if (product.hasSizeVariants && !selectedVariant) {
+      alert("Please select an available size.");
+      return;
+    }
+    // For NONE mode products, skip customization validation
+    if (product.customizationMode !== "NONE" && !validateCustomFields()) {
       return;
     }
 
@@ -343,12 +367,15 @@ export default function ProductDetailClient({
        * Preserve the old photo aliases for backward compatibility.
        * New multi-photo data lives in `photos`.
        */
-      const finalCustomizations = {
-        ...customizationData,
-        photos: photoUrls,
-        customPhotoUrl: photoUrls[0] || "",
-        photo_upload: photoUrls[0] || "",
-      };
+      const finalCustomizations = product.customizationMode === "NONE"
+        ? {}
+        : {
+            ...customizationData,
+            photos: photoUrls,
+            customPhotoUrl: photoUrls[0] || "",
+            photo_upload: photoUrls[0] || "",
+            ...(isCR ? { whatsappNumber: whatsappNumber.trim() } : {}),
+          };
 
       const res = await fetch("/api/cart", {
         method: "POST",
@@ -359,6 +386,7 @@ export default function ProductDetailClient({
           productId: product.id,
           quantity,
           customizations: finalCustomizations,
+          variantId: selectedVariant?.id ?? null,
         }),
       });
 
@@ -372,6 +400,7 @@ export default function ProductDetailClient({
             productId: product.id,
             quantity,
             customizations: finalCustomizations,
+            variantId: selectedVariant?.id ?? null,
           })
         );
 
@@ -403,13 +432,6 @@ export default function ProductDetailClient({
 
         alert(errorMessage);
         return;
-      }
-
-      if (isCR && whatsappNumber.trim()) {
-        localStorage.setItem(
-          "checkout_whatsapp",
-          whatsappNumber.trim()
-        );
       }
 
       await fetchCart();
@@ -652,7 +674,9 @@ export default function ProductDetailClient({
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#C89A84] sm:text-xs">
               {isCR
                 ? "Consultation Required"
-                : "Personalized Collection"}
+                : product.customizationMode === "NONE"
+                  ? "Ready to Sell"
+                  : "Personalized Collection"}
             </p>
 
             <h1 className="mt-1 font-serif text-2xl font-semibold leading-tight text-[#1F1816] sm:text-3xl">
@@ -692,21 +716,23 @@ export default function ProductDetailClient({
 
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-serif text-xl font-bold text-[#1F1816] sm:text-2xl">
-                  ₹{Number(product.basePrice).toFixed(2)}
+                  {displayPrice == null
+                    ? "Unavailable"
+                    : `${product.hasSizeVariants && !selectedVariant ? "From " : ""}₹${Number(displayPrice).toFixed(2)}`}
                 </span>
 
-                {Number(product.compareAtPrice) > Number(product.basePrice) && (
+                {displayPrice != null && Number(originalPrice) > Number(displayPrice) && (
                   <>
                     <span className="text-sm text-[#9A8D85] line-through">
-                      ₹{Number(product.compareAtPrice).toFixed(2)}
+                      ₹{Number(originalPrice).toFixed(2)}
                     </span>
                     <span className="text-xs font-semibold text-emerald-700">
-                      Save ₹{(Number(product.compareAtPrice) - Number(product.basePrice)).toFixed(2)}
+                      Save ₹{(Number(originalPrice) - Number(displayPrice)).toFixed(2)}
                     </span>
                     <span className="rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">
                       {Math.round(
-                        ((Number(product.compareAtPrice) - Number(product.basePrice)) /
-                          Number(product.compareAtPrice)) *
+                        ((Number(originalPrice) - Number(displayPrice)) /
+                          Number(originalPrice)) *
                           100
                       )}% OFF
                     </span>
@@ -716,8 +742,31 @@ export default function ProductDetailClient({
             </div>
           </div>
 
+          {product.hasSizeVariants && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-[#1F1816]">Select a size</p>
+              {product.sizeVariants.length === 0 ? (
+                <p className="text-sm text-red-600">No sizes currently available.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {product.sizeVariants.map((variant: { id: string; size: string; price: number }) => (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      aria-pressed={selectedVariantId === variant.id}
+                      onClick={() => setSelectedVariantId(variant.id)}
+                      className={`rounded-lg border px-3 py-2 text-sm ${selectedVariantId === variant.id ? "border-[#1F1816] bg-[#1F1816] text-white" : "border-[#D9CEC5] bg-white text-[#1F1816]"}`}
+                    >
+                      {variant.size} · ₹{Number(variant.price).toFixed(2)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Existing advanced custom fields */}
-          {product.customFields?.length > 0 && (
+          {product.customFields?.length > 0 && product.customizationMode !== "NONE" && (
             <CustomizationEngine
               fields={product.customFields || []}
               onChange={(data) => {
@@ -737,26 +786,27 @@ export default function ProductDetailClient({
               STANDARD PRODUCT CUSTOMIZATIONS
               ------------------------------------------------- */}
 
-          {(product.requiresCustomName ||
-            product.requiresCustomMessage ||
-            product.requiresAdditionalNotes ||
-            product.requiresDeliveryDate) && (
-            <div className="space-y-5 rounded-2xl border border-[#EFE8E2] bg-[#F9F6F2] p-4 sm:p-5">
-              <div>
-                <h3 className="font-serif text-lg font-medium text-[#1F1816]">
-                  Personalize Your Order
-                </h3>
+          {product.customizationMode !== "NONE" && (
+            (product.requiresCustomName ||
+              product.requiresCustomMessage ||
+              product.requiresAdditionalNotes ||
+              product.requiresDeliveryDate) && (
+              <div className="space-y-5 rounded-2xl border border-[#EFE8E2] bg-[#F9F6F2] p-4 sm:p-5">
+                <div>
+                  <h3 className="font-serif text-lg font-medium text-[#1F1816]">
+                    Personalize Your Order
+                  </h3>
 
-                <p className="mt-1 text-xs leading-relaxed text-[#6E625C]">
-                  Please enter the details exactly as you want
-                  them printed.
-                </p>
-              </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[#6E625C]">
+                    Please enter the details exactly as you want
+                    them printed.
+                  </p>
+                </div>
 
-              {/* Custom Name */}
-              {product.requiresCustomName && (
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-[#1F1816]">
+                {/* Custom Name */}
+                {product.requiresCustomName && (
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-[#1F1816]">
                     Custom Name{" "}
                     <span className="text-rose-500">*</span>
                   </label>
@@ -861,13 +911,14 @@ export default function ProductDetailClient({
                 </div>
               )}
             </div>
+            )
           )}
 
           {/* -------------------------------------------------
               MULTI PHOTO UPLOAD
               ------------------------------------------------- */}
 
-          {(requiresPhoto || photoMaxCount > 0) && (
+          {product.customizationMode !== "NONE" && (requiresPhoto || photoMaxCount > 0) && (
             <div className="space-y-2 border-t border-[#EFE8E2] pt-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -1113,13 +1164,13 @@ export default function ProductDetailClient({
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1F1816] px-4 py-3 text-sm font-medium whitespace-nowrap text-[#F9F6F2] shadow-sm transition hover:bg-[#322724] active:scale-[0.99] sm:flex-1"
+                disabled={product.hasSizeVariants && !selectedVariant}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1F1816] px-4 py-3 text-sm font-medium whitespace-nowrap text-[#F9F6F2] shadow-sm transition hover:bg-[#322724] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-1"
               >
                 <ShoppingBag className="h-4 w-4 shrink-0" />
-                Add to Cart — ₹
-                {(Number(product.basePrice) * quantity).toFixed(
-                  2
-                )}
+                {selectedPrice == null
+                  ? "Select a Size"
+                  : `Add to Cart — ₹${(Number(selectedPrice) * quantity).toFixed(2)}`}
               </button>
 
               {isCR && (

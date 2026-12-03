@@ -2,140 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getCart } from "@/lib/cart";
-
-function getPhotoUrls(customizations: any): string[] {
-  if (!customizations || typeof customizations !== "object") {
-    return [];
-  }
-
-  if (Array.isArray(customizations.photos)) {
-    return customizations.photos.filter(
-      (url: unknown): url is string =>
-        typeof url === "string" && url.trim().length > 0
-    );
-  }
-
-  const legacyPhoto =
-    customizations.customPhotoUrl || customizations.photo_upload;
-
-  return typeof legacyPhoto === "string" && legacyPhoto.trim()
-    ? [legacyPhoto]
-    : [];
-}
-
-function normalizePhotoConfig(product: any) {
-  let min = Number(product.photoMinCount ?? 0);
-  let max = Number(product.photoMaxCount ?? 1);
-
-  if (!Number.isFinite(min) || min < 0) {
-    min = 0;
-  }
-
-  if (!Number.isFinite(max) || max < 1) {
-    max = 1;
-  }
-
-  min = Math.floor(min);
-  max = Math.floor(max);
-
-  if (max < min) {
-    max = min;
-  }
-
-  const requiresPhoto = Boolean(product.requiresPhoto) || min > 0;
-  const allowMultiplePhotos =
-    Boolean(product.allowMultiplePhotos) || max > 1;
-
-  if (!allowMultiplePhotos) {
-    max = Math.min(max, 1);
-    min = Math.min(min, 1);
-  }
-
-  return {
-    min,
-    max,
-    requiresPhoto,
-    allowMultiplePhotos,
-  };
-}
-
-function validateCustomizations(product: any, customizations: any) {
-  const data =
-    customizations && typeof customizations === "object"
-      ? customizations
-      : {};
-
-  const errors: string[] = [];
-
-  /*
-   * PHOTO VALIDATION
-   */
-  const photoConfig = normalizePhotoConfig(product);
-  const photos = getPhotoUrls(data);
-
-  if (photoConfig.requiresPhoto && photos.length < photoConfig.min) {
-    errors.push(
-      photoConfig.min === 1
-        ? "Please upload a photo."
-        : `Please upload at least ${photoConfig.min} photos.`
-    );
-  }
-
-  if (photos.length > photoConfig.max) {
-    errors.push(
-      photoConfig.max === 1
-        ? "Only 1 photo can be uploaded."
-        : `You can upload a maximum of ${photoConfig.max} photos.`
-    );
-  }
-
-  if (!photoConfig.allowMultiplePhotos && photos.length > 1) {
-    errors.push("Only 1 photo can be uploaded for this product.");
-  }
-
-  /*
-   * CUSTOM NAME
-   */
-  if (
-    product.requiresCustomName &&
-    (!data.customName || String(data.customName).trim().length === 0)
-  ) {
-    errors.push("Custom name is required.");
-  }
-
-  /*
-   * CUSTOM MESSAGE
-   */
-  if (
-    product.requiresCustomMessage &&
-    (!data.customMessage || String(data.customMessage).trim().length === 0)
-  ) {
-    errors.push("Custom message is required.");
-  }
-
-  /*
-   * ADDITIONAL NOTES
-   */
-  if (
-    product.requiresAdditionalNotes &&
-    (!data.additionalNotes ||
-      String(data.additionalNotes).trim().length === 0)
-  ) {
-    errors.push("Additional notes are required.");
-  }
-
-  /*
-   * DELIVERY DATE
-   */
-  if (
-    product.requiresDeliveryDate &&
-    (!data.deliveryDate || String(data.deliveryDate).trim().length === 0)
-  ) {
-    errors.push("Delivery date is required.");
-  }
-
-  return errors;
-}
+import { customizationForMode, validateCustomizations } from "@/lib/product-customization";
 
 export async function GET() {
   try {
@@ -185,6 +52,8 @@ export async function POST(request: NextRequest) {
       productId,
       quantity,
       customizations,
+      variantId,
+      productSizeVariantId,
     } = body;
 
     if (!productId || typeof productId !== "string") {
@@ -215,6 +84,10 @@ export async function POST(request: NextRequest) {
       where: {
         id: productId,
       },
+      include: {
+        sizeVariants: true,
+        customFields: true,
+      },
     });
 
     if (!product) {
@@ -224,12 +97,60 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const savedCustomizations = customizationForMode(product.customizationMode, customizations);
+
+    const requestedVariantId =
+      typeof variantId === "string"
+        ? variantId
+        : typeof productSizeVariantId === "string"
+          ? productSizeVariantId
+          : null;
+
+    const activeVariants = product.sizeVariants.filter(
+      (variant) => variant.isActive
+    );
+
+    let selectedVariant: (typeof activeVariants)[number] | null = null;
+
+    if (product.sizeVariants.length > 0) {
+      if (activeVariants.length === 0) {
+        return NextResponse.json(
+          { error: "This product has no available sizes." },
+          { status: 400 }
+        );
+      }
+
+      if (!requestedVariantId) {
+        return NextResponse.json(
+          { error: "Please select a size." },
+          { status: 400 }
+        );
+      }
+
+      selectedVariant =
+        activeVariants.find(
+          (variant) => variant.id === requestedVariantId
+        ) ?? null;
+
+      if (!selectedVariant) {
+        return NextResponse.json(
+          { error: "The selected size is unavailable. Please update your cart." },
+          { status: 400 }
+        );
+      }
+    } else if (requestedVariantId) {
+      return NextResponse.json(
+        { error: "The selected size is unavailable. Please update your cart." },
+        { status: 400 }
+      );
+    }
+
     /*
      * SERVER-SIDE CUSTOMIZATION VALIDATION
      */
     const customizationErrors = validateCustomizations(
       product,
-      customizations
+      savedCustomizations
     );
 
     if (customizationErrors.length > 0) {
@@ -272,13 +193,15 @@ export async function POST(request: NextRequest) {
       where: {
         cartId: cart.id,
         productId,
+        productSizeVariantId: selectedVariant?.id ?? null,
       },
     });
 
     const matchingItem = existingItems.find(
       (item) =>
+        item.productSizeVariantId === (selectedVariant?.id ?? null) &&
         JSON.stringify(item.customizations ?? {}) ===
-        JSON.stringify(customizations ?? {})
+        JSON.stringify(savedCustomizations ?? {})
     );
 
     if (matchingItem) {
@@ -299,8 +222,9 @@ export async function POST(request: NextRequest) {
       data: {
         cartId: cart.id,
         productId,
+        productSizeVariantId: selectedVariant?.id ?? null,
         quantity: requestedQuantity,
-        customizations,
+        customizations: savedCustomizations,
       },
     });
 

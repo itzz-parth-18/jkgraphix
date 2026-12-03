@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
+
 declare global {
   interface Window {
     Razorpay: any;
@@ -21,10 +24,13 @@ export default function PaymentButton({
   email,
   phone,
 }: Props) {
+  const [paymentError, setPaymentError] = useState("");
+
   async function handlePayment() {
     if (!shippingSaved) {
       return;
     }
+    setPaymentError("");
 
     /*
      * shippingCost is received from the checkout UI for consistency,
@@ -46,7 +52,17 @@ export default function PaymentButton({
       );
 
       if (!response.ok) {
-        window.location.href = "/checkout/failed";
+        if (response.status !== 409) {
+          window.location.href = "/checkout/failed";
+          return;
+        }
+
+        const result = await response.json();
+        setPaymentError(
+          Array.isArray(result.validationErrors) && result.validationErrors.length > 0
+            ? `${result.error} ${result.validationErrors.join(" ")} Remove the item and add it again with the required details.`
+            : result.error ?? "Unable to start payment. Please update your cart and try again."
+        );
         return;
       }
 
@@ -104,24 +120,34 @@ export default function PaymentButton({
       razorpay.open();
     } catch (error) {
       console.error(error);
-      window.location.href = "/checkout/failed";
+      setPaymentError("Unable to start payment. Please try again.");
     }
   }
 
   return (
-    <button
-      type="button"
-      onClick={handlePayment}
-      disabled={!shippingSaved}
-      className={`w-full rounded-xl px-6 py-3 text-white transition ${
-        shippingSaved
-          ? "bg-[#1F1816] hover:bg-[#2C2320]"
-          : "cursor-not-allowed bg-gray-400"
-      }`}
-    >
-      {shippingSaved
-        ? "Proceed to Payment"
-        : "Save Shipping Information First"}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={handlePayment}
+        disabled={!shippingSaved}
+        className={`w-full rounded-xl px-6 py-3 text-white transition ${
+          shippingSaved
+            ? "bg-[#1F1816] hover:bg-[#2C2320]"
+            : "cursor-not-allowed bg-gray-400"
+        }`}
+      >
+        {shippingSaved
+          ? "Proceed to Payment"
+          : "Save Shipping Information First"}
+      </button>
+      {paymentError && (
+        <div role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          <p>{paymentError}</p>
+          <Link href="/cart" className="mt-1 inline-block font-semibold underline">
+            Review your cart
+          </Link>
+        </div>
+      )}
+    </>
   );
 }

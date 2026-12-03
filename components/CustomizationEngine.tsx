@@ -155,6 +155,23 @@ export default function CustomizationEngine({
                 </div>
               )}
 
+              {field.fieldType === "COLOR_SELECT" && (
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    aria-label={field.label}
+                    value={formData[field.id] || "#000000"}
+                    onChange={(e) => handleInputChange(field.id, e.target.value)}
+                    className="h-12 w-20 cursor-pointer rounded-xl border border-taupe-border bg-white p-1"
+                  />
+                  {!formData[field.id] && (
+                    <button type="button" onClick={() => handleInputChange(field.id, "#000000")} className="text-sm underline">
+                      Select black
+                    </button>
+                  )}
+                </div>
+              )}
+
               {/* IMAGE UPLOAD */}
               {field.fieldType === "IMAGE_UPLOAD" && (
                 <div>

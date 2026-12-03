@@ -6,7 +6,10 @@ type Product = {
   name: string;
   slug: string;
   description: string;
-  price: number;
+  price: number | null;
+  hasSizeVariants: boolean;
+  maxVariantDiscountPercentage: number | null;
+  sizeVariants: Array<{ id: string; size: string; price: number }>;
   compareAtPrice: number | null;
   isBestSeller: boolean;
   isMostPopular: boolean;
@@ -14,6 +17,7 @@ type Product = {
   isOnSale: boolean;
   imageUrl: string;
   category: string;
+  customizationMode: "QUICK" | "FULL" | "NONE";
 };
 
 type Props = {
@@ -22,7 +26,7 @@ type Props = {
 
 export default function ProductGrid({ products }: Props) {
   return (
-    <div className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-5">
+    <div className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
       {products.map((product) => (
         <ProductCard
           key={product.id}

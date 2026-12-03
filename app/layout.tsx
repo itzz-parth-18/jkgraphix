@@ -9,6 +9,7 @@ import AuthSessionProvider from "@/components/providers/SessionProvider";
 import Script from "next/script";
 import WhatsAppFloat from "@/components/layout/WhatsAppFloat";
 import NavigationProgress from "@/components/layout/NavigationProgress";
+import CartUIProvider from "@/components/cart/CartUIProvider";
 
 
 const geistSans = Geist({
@@ -62,15 +63,15 @@ export default function RootLayout({
         <NavigationProgress />
 
         <AuthSessionProvider>
-          <div className="flex-grow">{children}</div>
+          <CartUIProvider>
+            <div className="flex-grow">{children}</div>
 
+            <Footer />
 
-  <Footer />
-
-
-          <NextSSRPlugin
-            routerConfig={extractRouterConfig(ourFileRouter)}
-          />
+            <NextSSRPlugin
+              routerConfig={extractRouterConfig(ourFileRouter)}
+            />
+          </CartUIProvider>
         </AuthSessionProvider>
 
         {/* Global Floating WhatsApp Button */}

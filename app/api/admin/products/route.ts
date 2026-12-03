@@ -3,6 +3,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 async function generateUniqueSlug(name: string): Promise<string> {
   const baseSlug = name
     .toLowerCase()
@@ -44,9 +48,11 @@ export async function GET() {
         orderBy: { createdAt: "desc" },
         include: {
           customFields: true,
+          sizeVariants: {
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+          },
         },
-      })
-      .catch(() => []);
+      });
 
     const formattedProducts = products.map((p: any) => ({
       ...p,
@@ -67,9 +73,7 @@ export async function GET() {
   } catch (error: any) {
     console.error("Error fetching products:", error);
 
-    return NextResponse.json([], {
-      status: 200,
-    });
+    return NextResponse.json({ error: "Failed to fetch products" }, { status: 500 });
   }
 }
 
@@ -100,6 +104,7 @@ export async function POST(req: Request) {
       shortDescription,
       categoryId,
       status,
+      customizationMode,
 
       // Visibility
       isFeatured,
@@ -119,6 +124,7 @@ export async function POST(req: Request) {
       requiresCustomMessage,
       requiresAdditionalNotes,
       requiresDeliveryDate,
+      sizeVariants,
     } = body;
 
     if (!name || typeof name !== "string" || !name.trim()) {
@@ -135,13 +141,115 @@ export async function POST(req: Request) {
       );
     }
 
-    const finalPrice = Number(
-      basePrice !== undefined
-        ? basePrice
-        : price !== undefined
-          ? price
-          : 0
+    const category = await prisma.category.findUnique({
+      where: { id: categoryId },
+      select: { type: true },
+    });
+
+    if (!category) {
+      return NextResponse.json(
+        { error: "Selected category not found" },
+        { status: 400 }
+      );
+    }
+
+    if (sizeVariants !== undefined && !Array.isArray(sizeVariants)) {
+      return NextResponse.json(
+        { error: "Invalid size variants." },
+        { status: 400 }
+      );
+    }
+
+    const normalizedSizeVariants: Array<{
+      size: string;
+      price: number;
+      originalPrice: number | null;
+      isActive: boolean;
+      sortOrder: number;
+    }> = [];
+    for (const [index, entry] of (sizeVariants ?? []).entries()) {
+      if (!isRecord(entry) || typeof entry.size !== "string") {
+        return NextResponse.json(
+          { error: "Every size variant must have a size." },
+          { status: 400 }
+        );
+      }
+
+      const size = entry.size.trim();
+      const price = Number(entry.price);
+      if (!size || !Number.isFinite(price) || price < 0) {
+        return NextResponse.json(
+          { error: "Every size variant must have a name and valid price." },
+          { status: 400 }
+        );
+      }
+
+      const rawOriginalPrice = entry.originalPrice;
+      let originalPrice: number | null = null;
+      if (
+        rawOriginalPrice !== undefined &&
+        rawOriginalPrice !== null &&
+        rawOriginalPrice !== ""
+      ) {
+        if (
+          typeof rawOriginalPrice !== "number" &&
+          typeof rawOriginalPrice !== "string"
+        ) {
+          return NextResponse.json(
+            { error: "Original price must be a valid amount." },
+            { status: 400 }
+          );
+        }
+
+        originalPrice = Number(rawOriginalPrice);
+        if (
+          !Number.isFinite(originalPrice) ||
+          originalPrice <= price
+        ) {
+          return NextResponse.json(
+            {
+              error:
+                "Each original price must be greater than its variant selling price.",
+            },
+            { status: 400 }
+          );
+        }
+      }
+
+      normalizedSizeVariants.push({
+        size,
+        price,
+        originalPrice,
+        isActive: entry.isActive !== false,
+        sortOrder: index,
+      });
+    }
+
+    const uniqueVariantSizes = new Set(
+      normalizedSizeVariants.map((variant) => variant.size.toLowerCase())
     );
+    if (uniqueVariantSizes.size !== normalizedSizeVariants.length) {
+      return NextResponse.json(
+        { error: "Size names must be unique within a product." },
+        { status: 400 }
+      );
+    }
+
+    const activeVariantPrices = normalizedSizeVariants
+      .filter((variant) => variant.isActive)
+      .map((variant) => variant.price);
+    const finalPrice =
+      normalizedSizeVariants.length > 0
+        ? activeVariantPrices.length > 0
+          ? Math.min(...activeVariantPrices)
+          : 0
+        : Number(
+            basePrice !== undefined
+              ? basePrice
+              : price !== undefined
+                ? price
+                : 0
+          );
 
     if (!Number.isFinite(finalPrice) || finalPrice < 0) {
       return NextResponse.json(
@@ -153,6 +261,7 @@ export async function POST(req: Request) {
     let finalCompareAtPrice: number | null = null;
 
     if (
+      normalizedSizeVariants.length === 0 &&
       compareAtPrice !== undefined &&
       compareAtPrice !== null &&
       compareAtPrice !== ""
@@ -171,18 +280,6 @@ export async function POST(req: Request) {
           { status: 400 }
         );
       }
-    }
-
-    const category = await prisma.category.findUnique({
-      where: { id: categoryId },
-      select: { type: true },
-    });
-
-    if (!category) {
-      return NextResponse.json(
-        { error: "Selected category not found" },
-        { status: 400 }
-      );
     }
 
     const slug = await generateUniqueSlug(name);
@@ -248,6 +345,13 @@ export async function POST(req: Request) {
       finalPhotoMinCount = 1;
     }
 
+    // Validate and normalize customizationMode.
+    const validModes = ["QUICK", "FULL", "NONE"];
+    if (customizationMode !== undefined && !validModes.includes(customizationMode)) {
+      return NextResponse.json({ error: "Invalid customization mode" }, { status: 400 });
+    }
+    const finalCustomizationMode = customizationMode ?? "QUICK";
+
     const newProduct = await (prisma as any).product.create({
       data: {
         name: name.trim(),
@@ -256,6 +360,7 @@ export async function POST(req: Request) {
         basePrice: finalPrice,
         compareAtPrice: finalCompareAtPrice,
         sku: finalSku,
+        customizationMode: finalCustomizationMode,
 
         // Main/thumbnail image.
         imageUrl: finalImageUrl,
@@ -293,6 +398,11 @@ export async function POST(req: Request) {
         requiresDeliveryDate: Boolean(
           requiresDeliveryDate
         ),
+        sizeVariants: normalizedSizeVariants.length > 0
+          ? {
+              create: normalizedSizeVariants,
+            }
+          : undefined,
       },
     });
 

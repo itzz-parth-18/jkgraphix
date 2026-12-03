@@ -4,6 +4,7 @@ import { ShoppingCart, LogOut, User, Menu } from "lucide-react";
 import { auth, signOut } from "@/lib/auth";
 import CartSync from "@/components/CartSync";
 import HomeLink from "@/components/layout/HomeLink";
+import { CartCountBadge } from "@/components/cart/CartUIProvider";
 
 export default async function Navbar() {
   const session = await auth();
@@ -63,7 +64,10 @@ export default async function Navbar() {
             href="/cart"
             className="flex items-center gap-2 rounded-lg bg-[#1F1816] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#322724]"
           >
-            <ShoppingCart className="h-4 w-4" />
+            <span className="relative inline-flex">
+              <ShoppingCart className="h-4 w-4" />
+              <CartCountBadge />
+            </span>
             Cart
           </Link>
 
@@ -110,7 +114,10 @@ export default async function Navbar() {
             aria-label="Cart"
             className="flex h-10 items-center gap-1.5 rounded-xl bg-[#1F1816] px-3 text-xs font-semibold text-white shadow-sm transition active:scale-[0.98]"
           >
-            <ShoppingCart className="h-4 w-4" />
+            <span className="relative inline-flex">
+              <ShoppingCart className="h-4 w-4" />
+              <CartCountBadge />
+            </span>
             <span>Cart</span>
           </Link>
 

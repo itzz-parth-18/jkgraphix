@@ -14,7 +14,7 @@ export default function OrderSummary({
   const subtotal =
     cart?.items?.reduce(
       (sum: number, item: any) =>
-        sum + Number(item.product.basePrice) * item.quantity,
+        sum + Number(item.productSizeVariant?.price ?? item.product.basePrice) * item.quantity,
       0
     ) ?? 0;
 
@@ -58,6 +58,11 @@ export default function OrderSummary({
                 <h4 className="break-words text-sm font-medium text-[#1F1816] sm:text-base">
                   {item.product.name}
                 </h4>
+                {item.productSizeVariant?.size && (
+                  <p className="mt-1 text-xs font-medium text-[#6E625C] sm:text-sm">
+                    Size: {item.productSizeVariant.size}
+                  </p>
+                )}
 
                 <p className="mt-1 text-xs text-[#6E625C] sm:text-sm">
                   Quantity: {item.quantity}
@@ -66,7 +71,7 @@ export default function OrderSummary({
                 <p className="mt-1 text-sm font-semibold text-[#1F1816] sm:text-base">
                   ₹
                   {Number(
-                    item.product.basePrice
+                    item.productSizeVariant?.price ?? item.product.basePrice
                   ).toFixed(2)}
                 </p>
 

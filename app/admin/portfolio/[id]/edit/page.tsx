@@ -14,6 +14,7 @@ export default function EditPortfolioPage() {
 
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -24,8 +25,14 @@ export default function EditPortfolioPage() {
   useEffect(() => {
     // Fetch categories and portfolio item data
     Promise.all([
-      fetch("/api/admin/categories").then((res) => res.json()),
-      fetch("/api/admin/portfolio").then((res) => res.json()),
+      fetch("/api/admin/categories").then((res) => {
+        if (!res.ok) throw new Error("Failed to load categories");
+        return res.json();
+      }),
+      fetch("/api/admin/portfolio").then((res) => {
+        if (!res.ok) throw new Error("Failed to load portfolio");
+        return res.json();
+      }),
     ])
       .then(([catData, portfolioData]) => {
         if (Array.isArray(catData)) setCategories(catData);
@@ -36,14 +43,24 @@ export default function EditPortfolioPage() {
           setCategory(item.category);
           setImageUrl(item.imageUrl);
           setPublished(item.published);
+        } else {
+          setLoadError("Portfolio item not found.");
         }
         setFetching(false);
       })
-      .catch(() => setFetching(false));
+      .catch((error) => {
+        console.error(error);
+        setLoadError("Failed to load portfolio item or categories.");
+        setFetching(false);
+      });
   }, [id]);
 
   async function handleUpdate(e: React.FormEvent) {
     e.preventDefault();
+    if (!imageUrl) {
+      alert("Please upload an image first.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/portfolio/${id}`, {
@@ -79,6 +96,10 @@ export default function EditPortfolioPage() {
 
   if (fetching) {
     return <div className="p-12 text-center">Loading...</div>;
+  }
+
+  if (loadError) {
+    return <div className="p-12 text-center"><p role="alert">{loadError}</p><Link href="/admin/portfolio" className="underline">Back to portfolio</Link></div>;
   }
 
   return (

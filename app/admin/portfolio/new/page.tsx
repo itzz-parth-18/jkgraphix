@@ -19,14 +19,20 @@ export default function NewPortfolioPage() {
 
   useEffect(() => {
     fetch("/api/admin/categories")
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load categories");
+        return res.json();
+      })
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
           setCategories(data);
           setCategory(data[0].name);
         }
       })
-      .catch(() => {});
+      .catch((error) => {
+        console.error(error);
+        alert("Failed to load categories.");
+      });
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {

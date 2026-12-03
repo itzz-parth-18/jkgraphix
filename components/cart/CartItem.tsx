@@ -34,9 +34,14 @@ export default function CartItem({
               <h3 className="text-lg font-semibold text-[#1F1816]">
                 {item.product.name}
               </h3>
+              {item.productSizeVariant?.size && (
+                <p className="mt-1 text-sm font-medium text-[#6E625C]">
+                  Size: {item.productSizeVariant.size}
+                </p>
+              )}
 
               <p className="mt-1 text-sm text-[#6E625C]">
-                ₹{Number(item.product.basePrice).toFixed(2)}
+                ₹{Number(item.productSizeVariant?.price ?? item.product.basePrice).toFixed(2)}
               </p>
             </div>
 
@@ -91,7 +96,7 @@ export default function CartItem({
             <p className="text-lg font-semibold text-[#1F1816]">
               ₹
               {(
-                Number(item.product.basePrice) *
+                Number(item.productSizeVariant?.price ?? item.product.basePrice) *
                 item.quantity
               ).toFixed(2)}
             </p>

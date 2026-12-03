@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { notifyCartChanged } from "@/components/cart/CartUIProvider";
 
 export default function CartSync() {
   const router = useRouter();
@@ -18,6 +19,10 @@ export default function CartSync() {
         }).then((res) => {
           if (res.ok) {
             localStorage.removeItem("pending_cart_item");
+            notifyCartChanged({
+              countDelta: Number(itemData.quantity ?? 1),
+              openDrawer: true,
+            });
             router.refresh(); // Refresh page data to display the synced cart item instantly
           }
         });

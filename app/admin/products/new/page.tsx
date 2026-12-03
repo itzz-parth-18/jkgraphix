@@ -11,17 +11,26 @@ export default function AddProductPage() {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
+  const [sizeVariants, setSizeVariants] = useState<
+    Array<{
+      size: string;
+      price: number;
+      originalPrice: string;
+      isActive: boolean;
+      sortOrder: number;
+    }>
+  >([]);
+  const [sizeVariantError, setSizeVariantError] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
     categoryId: "",
     price: 0,
     compareAtPrice: "",
-    shortDescription: "",
     fullDescription: "",
     thumbnailUrl: "",
     galleryUrls: [] as string[],
-    productType: "QUICK_CUSTOMIZE",
+    customizationMode: "QUICK" as "QUICK" | "FULL" | "NONE",
 
     // Product customization options
     requiresPhoto: false,
@@ -35,9 +44,7 @@ export default function AddProductPage() {
 
     // Product status / visibility
     status: "PUBLISHED",
-    isFeatured: false,
     showOnHomepage: false,
-    isSeasonal: false,
     isBestSeller: false,
     isMostPopular: false,
     isBestValue: false,
@@ -60,9 +67,12 @@ export default function AddProductPage() {
               categoryId: data[0].id,
             }));
           }
+        } else {
+          alert("Failed to load categories.");
         }
       } catch (error) {
         console.error("Failed to load categories", error);
+        alert("Failed to load categories.");
       }
     };
 
@@ -230,6 +240,27 @@ export default function AddProductPage() {
       return;
     }
 
+    if (sizeVariants.some((variant) => !variant.size.trim())) {
+      setSizeVariantError("Enter a size name for each variant before saving.");
+      return;
+    }
+
+    if (
+      sizeVariants.some(
+        (variant) =>
+          variant.originalPrice.trim() !== "" &&
+          (!Number.isFinite(Number(variant.originalPrice)) ||
+            Number(variant.originalPrice) <= variant.price)
+      )
+    ) {
+      setSizeVariantError(
+        "Each original price must be greater than its variant selling price."
+      );
+      return;
+    }
+
+    setSizeVariantError("");
+
     // Normalize photo configuration before submitting.
     let photoMinCount = formData.requiresPhoto
       ? Math.max(1, formData.photoMinCount)
@@ -250,6 +281,15 @@ export default function AddProductPage() {
         ...formData,
         photoMinCount,
         photoMaxCount,
+        sizeVariants: sizeVariants.map((variant, index) => ({
+          ...variant,
+          size: variant.size.trim(),
+          originalPrice:
+            variant.originalPrice.trim() === ""
+              ? null
+              : Number(variant.originalPrice),
+          sortOrder: index,
+        })),
       };
 
       const res = await fetch("/api/admin/products", {
@@ -337,15 +377,9 @@ export default function AddProductPage() {
               <select
                 value={formData.categoryId}
                 onChange={(e) => {
-                  const selectedCategory = categories.find(
-                    (cat) => cat.id === e.target.value
-                  );
-
                   setFormData({
                     ...formData,
                     categoryId: e.target.value,
-                    productType:
-                      selectedCategory?.type || "QUICK_CUSTOMIZE",
                   });
                 }}
                 className="w-full px-4 py-2.5 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]"
@@ -361,71 +395,61 @@ export default function AddProductPage() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-[#6E625C]">
-              Price (₹)
-            </label>
+          {sizeVariants.length === 0 ? (
+            <div className="space-y-2">
+              <label className="text-xs font-semibold uppercase tracking-wider text-[#6E625C]">
+                Price (₹)
+              </label>
 
-            <input
-              type="number"
-              required
-              min="0"
-              placeholder="2999"
-              value={formData.price}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  price: Number(e.target.value),
-                })
-              }
-              className="w-full md:w-1/2 px-4 py-2.5 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-[#6E625C]">
-              Original Price / MRP (₹)
-            </label>
-            <input
-              type="number"
-              min="0"
-              placeholder="Leave empty if no discount"
-              value={formData.compareAtPrice}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  compareAtPrice: e.target.value,
-                })
-              }
-              className="w-full md:w-1/2 px-4 py-2.5 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]"
-            />
-            <p className="text-xs text-[#8A7D76]">
-              Enter the original price to display savings and discount.
+              <input
+                type="number"
+                required
+                min="0"
+                placeholder="2999"
+                value={formData.price}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    price: Number(e.target.value),
+                  })
+                }
+                className="w-full md:w-1/2 px-4 py-2.5 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]"
+              />
+            </div>
+          ) : (
+            <p className="text-xs text-[#6E625C]">
+              The selling price is set automatically to the lowest active size price.
+              If all sizes are inactive, the product cannot be purchased.
             </p>
-          </div>
+          )}
+
+          {sizeVariants.length === 0 ? (
+            <div className="space-y-2">
+              <label className="text-xs font-semibold uppercase tracking-wider text-[#6E625C]">
+                Original Price / MRP (₹)
+              </label>
+              <input
+                type="number"
+                min="0"
+                placeholder="Leave empty if no discount"
+                value={formData.compareAtPrice}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    compareAtPrice: e.target.value,
+                  })
+                }
+                className="w-full md:w-1/2 px-4 py-2.5 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]"
+              />
+              <p className="text-xs text-[#8A7D76]">
+                Enter the original price to display savings and discount.
+              </p>
+            </div>
+          ) : null}
 
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-[#6E625C]">
-              Short Description
-            </label>
-
-            <input
-              type="text"
-              placeholder="Brief summary for product cards..."
-              value={formData.shortDescription}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  shortDescription: e.target.value,
-                })
-              }
-              className="w-full px-4 py-2.5 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wider text-[#6E625C]">
-              Full Description
+              Description
             </label>
 
             <textarea
@@ -544,37 +568,39 @@ export default function AddProductPage() {
           </div>
         </div>
 
-        {/* PRODUCT TYPE */}
+        {/* CUSTOMIZATION MODE */}
         <div className="bg-white p-6 rounded-2xl border border-[#EFE8E2] shadow-sm space-y-6">
           <h2 className="font-serif text-xl font-bold text-[#1F1816] border-b border-[#EFE8E2] pb-3">
-            Product Type
+            Customization Mode
           </h2>
+
+          <p className="text-xs text-[#6E625C]">
+            Choose how customers can purchase this product.
+          </p>
 
           <div className="space-y-4">
             <label className="flex items-start gap-3 p-4 rounded-xl border border-[#EFE8E2] bg-[#F9F6F2]/50 cursor-pointer hover:border-[#C89A84] transition">
               <input
                 type="radio"
-                name="productType"
-                checked={
-                  formData.productType === "QUICK_CUSTOMIZE"
-                }
+                name="customizationMode"
+                value="QUICK"
+                checked={formData.customizationMode === "QUICK"}
                 onChange={() =>
                   setFormData({
                     ...formData,
-                    productType: "QUICK_CUSTOMIZE",
+                    customizationMode: "QUICK",
                   })
                 }
                 className="mt-1 text-[#C89A84] focus:ring-[#C89A84]"
-                disabled
               />
 
               <div>
                 <p className="font-semibold text-[#1F1816]">
-                  Quick Customize
+                  Quick Customization
                 </p>
 
                 <p className="text-xs text-[#6E625C]">
-                  Customer customizes and orders directly on the website.
+                  Limited personalization. Examples: Photo keychains, personalized frames.
                 </p>
               </div>
             </label>
@@ -582,32 +608,102 @@ export default function AddProductPage() {
             <label className="flex items-start gap-3 p-4 rounded-xl border border-[#EFE8E2] bg-[#F9F6F2]/50 cursor-pointer hover:border-[#C89A84] transition">
               <input
                 type="radio"
-                name="productType"
-                checked={
-                  formData.productType === "DESIGN_CONSULTATION"
-                }
+                name="customizationMode"
+                value="FULL"
+                checked={formData.customizationMode === "FULL"}
                 onChange={() =>
                   setFormData({
                     ...formData,
-                    productType: "DESIGN_CONSULTATION",
+                    customizationMode: "FULL",
                   })
                 }
                 className="mt-1 text-[#C89A84] focus:ring-[#C89A84]"
-                disabled
               />
 
               <div>
                 <p className="font-semibold text-[#1F1816]">
-                  Design Consultation
+                  Full Customization
                 </p>
 
                 <p className="text-xs text-[#6E625C]">
-                  Customer submits a design request and our team contacts
-                  them personally.
+                  Extensive design work. Examples: Custom posters, bespoke artwork.
+                </p>
+              </div>
+            </label>
+
+            <label className="flex items-start gap-3 p-4 rounded-xl border border-[#EFE8E2] bg-[#F9F6F2]/50 cursor-pointer hover:border-[#C89A84] transition">
+              <input
+                type="radio"
+                name="customizationMode"
+                value="NONE"
+                checked={formData.customizationMode === "NONE"}
+                onChange={() =>
+                  setFormData({
+                    ...formData,
+                    customizationMode: "NONE",
+                  })
+                }
+                className="mt-1 text-[#C89A84] focus:ring-[#C89A84]"
+              />
+
+              <div>
+                <p className="font-semibold text-[#1F1816]">
+                  No Customization (Ready-to-Sell)
+                </p>
+
+                <p className="text-xs text-[#6E625C]">
+                  Pre-designed, ready for direct purchase. Examples: Movie posters, fixed designs.
                 </p>
               </div>
             </label>
           </div>
+        </div>
+
+        {/* SIZE VARIANTS */}
+        <div className="bg-white p-6 rounded-2xl border border-[#EFE8E2] shadow-sm space-y-4">
+          <div>
+            <h2 className="font-serif text-xl font-bold text-[#1F1816] border-b border-[#EFE8E2] pb-3">
+              Size Variants
+            </h2>
+            <p className="text-xs text-[#6E625C] mt-3">
+              Optional. Leave empty to use the standard product price.
+            </p>
+          </div>
+
+          {sizeVariants.map((variant, index) => (
+            <div key={index} className="grid grid-cols-1 md:grid-cols-[1fr_130px_130px_90px_150px] gap-3 items-end rounded-xl border border-[#EFE8E2] p-3">
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold uppercase text-[#6E625C]">Size</label>
+                <input value={variant.size} onChange={(e) => { setSizeVariants((current) => current.map((item, i) => i === index ? { ...item, size: e.target.value } : item)); setSizeVariantError(""); }} placeholder="A4" className="w-full px-3 py-2 bg-[#F9F6F2] border border-[#EFE8E2] rounded-lg text-sm" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold uppercase text-[#6E625C]">Selling Price (₹)</label>
+                <input type="number" min="0" step="0.01" value={variant.price} onChange={(e) => { setSizeVariants((current) => current.map((item, i) => i === index ? { ...item, price: Number(e.target.value) } : item)); setSizeVariantError(""); }} className="w-full px-3 py-2 bg-[#F9F6F2] border border-[#EFE8E2] rounded-lg text-sm" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold uppercase text-[#6E625C]">Original Price / MRP (₹)</label>
+                <input type="number" min="0" step="0.01" value={variant.originalPrice} onChange={(e) => { setSizeVariants((current) => current.map((item, i) => i === index ? { ...item, originalPrice: e.target.value } : item)); setSizeVariantError(""); }} placeholder="Optional" className="w-full px-3 py-2 bg-[#F9F6F2] border border-[#EFE8E2] rounded-lg text-sm" />
+              </div>
+              <label className="flex items-center gap-2 pb-2 text-sm text-[#6E625C]">
+                <input type="checkbox" checked={variant.isActive} onChange={(e) => setSizeVariants((current) => current.map((item, i) => i === index ? { ...item, isActive: e.target.checked } : item))} />
+                Active
+              </label>
+              <div className="flex gap-2">
+                <button type="button" disabled={index === 0} onClick={() => setSizeVariants((current) => current.map((item, i) => i === index - 1 ? current[index] : i === index ? current[index - 1] : item))} className="h-10 flex-1 rounded-lg border border-[#EFE8E2] text-sm disabled:opacity-40">Up</button>
+                <button type="button" disabled={index === sizeVariants.length - 1} onClick={() => setSizeVariants((current) => current.map((item, i) => i === index ? current[index + 1] : i === index + 1 ? current[index] : item))} className="h-10 flex-1 rounded-lg border border-[#EFE8E2] text-sm disabled:opacity-40">Down</button>
+              </div>
+            </div>
+          ))}
+
+          {sizeVariantError && (
+            <p role="alert" className="text-sm text-red-600">
+              {sizeVariantError}
+            </p>
+          )}
+
+          <button type="button" onClick={() => setSizeVariants((current) => [...current, { size: "", price: 0, originalPrice: "", isActive: true, sortOrder: current.length }])} className="rounded-xl border border-[#C89A84] px-4 py-2 text-sm font-medium text-[#1F1816] hover:bg-[#F9F6F2]">
+            + Add Size
+          </button>
         </div>
 
         {/* CUSTOMIZATION OPTIONS */}
@@ -802,6 +898,10 @@ export default function AddProductPage() {
           <h2 className="font-serif text-xl font-bold text-[#1F1816] border-b border-[#EFE8E2] pb-3">
             Visibility & Homepage
           </h2>
+          <p className="text-sm text-[#6E625C]">
+            Show on Homepage makes a published product eligible for the homepage hero; the most recently updated eligible product is shown. Products may still appear elsewhere on the homepage.
+            Best Seller also makes a published product eligible for the best sellers section. Most Popular, Best Value, and On Sale add badges only; On Sale does not change prices.
+          </p>
 
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-[#6E625C]">
@@ -828,24 +928,6 @@ export default function AddProductPage() {
             <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer">
               <input
                 type="checkbox"
-                checked={formData.isFeatured}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    isFeatured: e.target.checked,
-                  })
-                }
-                className="rounded text-[#C89A84] focus:ring-[#C89A84]"
-              />
-
-              <span className="text-sm font-medium text-[#2C2320]">
-                Featured Product
-              </span>
-            </label>
-
-            <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer">
-              <input
-                type="checkbox"
                 checked={formData.showOnHomepage}
                 onChange={(e) =>
                   setFormData({
@@ -858,24 +940,6 @@ export default function AddProductPage() {
 
               <span className="text-sm font-medium text-[#2C2320]">
                 Show on Homepage
-              </span>
-            </label>
-
-            <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E8] hover:bg-[#F9F6F2]/50 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={formData.isSeasonal}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    isSeasonal: e.target.checked,
-                  })
-                }
-                className="rounded text-[#C89A84] focus:ring-[#C89A84]"
-              />
-
-              <span className="text-sm font-medium text-[#2C2320]">
-                Seasonal Collection
               </span>
             </label>
 

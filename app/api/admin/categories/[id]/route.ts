@@ -16,7 +16,7 @@ export async function DELETE(
 
     const productCount = await (prisma as any).product.count({
       where: { categoryId: id }
-    }).catch(() => 0);
+    });
 
     if (productCount > 0) {
       return NextResponse.json(
