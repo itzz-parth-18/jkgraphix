@@ -2,7 +2,8 @@
 import Navbar from "@/components/layout/Navbar";
 import Hero from "@/components/homepage/Hero";
 import FeaturedCategories from "@/components/homepage/FeaturedCategories";
-import FeaturedProducts from "@/components/homepage/FeaturedProducts";
+import BestSellers from "@/components/homepage/BestSellers";
+
 import WhyChoose from "@/components/homepage/WhyChoose";
 import HowItWorks from "@/components/homepage/HowItWorks";
 import Testimonials from "@/components/homepage/Testimonials";
@@ -12,7 +13,7 @@ import CallToAction from "@/components/homepage/CallToAction";
 
 
 export default function HomePage() {
-  
+
 
   return (
     <div className="min-h-screen bg-[#F9F6F2] text-[#2C2320] flex flex-col">
@@ -22,12 +23,14 @@ export default function HomePage() {
       <Navbar />
 
       <main className="flex-grow">
-        
+
      <Hero />
+
+<BestSellers />
 
      <FeaturedCategories />
 
-     <FeaturedProducts />  
+
 
      <WhyChoose />
 
@@ -37,13 +40,13 @@ export default function HomePage() {
 
      <PortfolioPreview />
 
-      
-    
+
+
       </main>
 
     <CallToAction />
 
-  
+
   </div>
  )
 }

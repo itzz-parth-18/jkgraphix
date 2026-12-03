@@ -1,4 +1,4 @@
-
+﻿
 import Navbar from "@/components/layout/Navbar";
 import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
@@ -148,6 +148,11 @@ export default async function ShopPage({ searchParams }: Props) {
         slug: true,
         description: true,
         basePrice: true,
+        compareAtPrice: true,
+        isBestSeller: true,
+        isMostPopular: true,
+        isBestValue: true,
+        isOnSale: true,
         imageUrl: true,
         category: {
           select: {
@@ -176,9 +181,17 @@ export default async function ShopPage({ searchParams }: Props) {
         ? `${product.description.slice(
             0,
             PRODUCT_CARD_DESCRIPTION_LENGTH
-          )}…`
+          )}...`
         : product.description ?? "",
-    price: Number(product.basePrice),
+    price: Number(product.basePrice) || 0,
+    compareAtPrice:
+      product.compareAtPrice != null
+        ? Number(product.compareAtPrice)
+        : null,
+    isBestSeller: Boolean(product.isBestSeller),
+    isMostPopular: Boolean(product.isMostPopular),
+    isBestValue: Boolean(product.isBestValue),
+    isOnSale: Boolean(product.isOnSale),
     imageUrl: sanitizeImageUrl(product.imageUrl),
     category: product.category?.name || "Uncategorized",
     categoryType: product.category?.type,

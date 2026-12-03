@@ -10,7 +10,7 @@ export default async function PortfolioPreview() {
     .findMany({
       where: { published: true },
       orderBy: { createdAt: "desc" },
-      take: 4,
+      take: 5,
     })
     .catch(() => []);
 

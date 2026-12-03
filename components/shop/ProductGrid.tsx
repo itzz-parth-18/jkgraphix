@@ -1,3 +1,4 @@
+
 import ProductCard from "./ProductCard";
 
 type Product = {
@@ -6,6 +7,11 @@ type Product = {
   slug: string;
   description: string;
   price: number;
+  compareAtPrice: number | null;
+  isBestSeller: boolean;
+  isMostPopular: boolean;
+  isBestValue: boolean;
+  isOnSale: boolean;
   imageUrl: string;
   category: string;
 };
@@ -16,7 +22,7 @@ type Props = {
 
 export default function ProductGrid({ products }: Props) {
   return (
-    <div className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-5">
       {products.map((product) => (
         <ProductCard
           key={product.id}

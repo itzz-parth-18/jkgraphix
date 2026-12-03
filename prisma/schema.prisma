@@ -21,6 +21,11 @@ model Product {
   categoryId              String?
   isFeatured              Boolean       @default(false)
   isSeasonal              Boolean       @default(false)
+  isBestSeller            Boolean       @default(false)
+  isOnSale                Boolean       @default(false)
+  compareAtPrice Float?
+isBestValue     Boolean @default(false)
+isMostPopular           Boolean       @default(false)
   productType             ProductType   @default(QUICK_CUSTOMIZE)
   showOnHomepage          Boolean       @default(false)
   maxPhotoUploads         Int           @default(1)
