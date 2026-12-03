@@ -1,6 +1,6 @@
+
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { ProductType } from "@prisma/client";
 
 export default async function FeaturedCategories() {
   let categories: {
@@ -8,7 +8,6 @@ export default async function FeaturedCategories() {
     name: string;
     slug: string;
     imageUrl?: string | null;
-    type: ProductType;
   }[] = [];
 
   try {
@@ -24,11 +23,10 @@ export default async function FeaturedCategories() {
         name: true,
         slug: true,
         imageUrl: true,
-        type: true,
       },
     });
-  } catch (error) {
-    // Fallback
+  } catch {
+    // Fallback categories will be displayed if the database query fails.
   }
 
   const displayCategories =
@@ -38,23 +36,20 @@ export default async function FeaturedCategories() {
           {
             id: "1",
             name: "Memory Boxes",
-            slug: "shop",
+            slug: "",
             imageUrl: null,
-            type: ProductType.QUICK_CUSTOMIZE,
           },
           {
             id: "2",
             name: "Keepsake Jewelry",
-            slug: "shop",
+            slug: "",
             imageUrl: null,
-            type: ProductType.QUICK_CUSTOMIZE,
           },
           {
             id: "3",
             name: "Custom Engravings",
-            slug: "shop",
+            slug: "",
             imageUrl: null,
-            type: ProductType.QUICK_CUSTOMIZE,
           },
         ];
 
@@ -72,18 +67,14 @@ export default async function FeaturedCategories() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 md:gap-6">
         {displayCategories.map((cat, i) => {
-          const categoryName = cat.name;
-
-          const type =
-            cat.type === ProductType.DESIGN_CONSULTATION ? "cr" : "qc";
-
-          const categoryLink = `/shop?type=${type}&category=${encodeURIComponent(
-            cat.slug || cat.id
-          )}`;
-
           const categoryImage =
             cat.imageUrl ||
             `https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=600&auto=format&fit=crop&sig=${i}`;
+
+          const categoryLink =
+            cat.slug && cat.slug !== "shop"
+              ? `/shop?category=${encodeURIComponent(cat.slug)}`
+              : "/shop";
 
           return (
             <Link
@@ -95,13 +86,13 @@ export default async function FeaturedCategories() {
 
               <img
                 src={categoryImage}
-                alt={categoryName}
+                alt={cat.name}
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
 
               <div className="absolute inset-0 z-20 flex items-center justify-center px-2">
                 <h3 className="text-center font-serif text-base font-bold tracking-wide text-white drop-shadow-md sm:text-lg md:text-xl">
-                  {categoryName}
+                  {cat.name}
                 </h3>
               </div>
             </Link>
