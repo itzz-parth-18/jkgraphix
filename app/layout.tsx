@@ -10,6 +10,7 @@ import Script from "next/script";
 import WhatsAppFloat from "@/components/layout/WhatsAppFloat";
 import NavigationProgress from "@/components/layout/NavigationProgress";
 
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -63,7 +64,9 @@ export default function RootLayout({
         <AuthSessionProvider>
           <div className="flex-grow">{children}</div>
 
-          <Footer />
+
+  <Footer />
+
 
           <NextSSRPlugin
             routerConfig={extractRouterConfig(ourFileRouter)}

@@ -2,33 +2,37 @@ import { prisma } from "@/lib/prisma";
 import HeroClient from "./HeroClient";
 
 export default async function Hero() {
-  // Pehle check karenge ki admin ne kis product ko homepage ke liye select kiya hai
-  let featuredProduct = await (prisma as any).product.findFirst({
-    where: {
-      status: "PUBLISHED",
-      showOnHomepage: true,
-    },
-    orderBy: { updatedAt: "desc" },
-    select: {
-      slug: true,
-      name: true,
-      imageUrl: true,
-      basePrice: true,
-    },
-  }).catch(() => null);
-
-  // Agar koi explicitly select nahi hai, toh koi bhi latest published product utha lo
-  if (!featuredProduct) {
-    featuredProduct = await (prisma as any).product.findFirst({
-      where: { status: "PUBLISHED" },
-      orderBy: { createdAt: "desc" },
+  // Check whether admin has selected a featured homepage product.
+  let featuredProduct = await (prisma as any).product
+    .findFirst({
+      where: {
+        status: "PUBLISHED",
+        showOnHomepage: true,
+      },
+      orderBy: { updatedAt: "desc" },
       select: {
         slug: true,
         name: true,
         imageUrl: true,
         basePrice: true,
       },
-    }).catch(() => null);
+    })
+    .catch(() => null);
+
+  // Fall back to the latest published product.
+  if (!featuredProduct) {
+    featuredProduct = await (prisma as any).product
+      .findFirst({
+        where: { status: "PUBLISHED" },
+        orderBy: { createdAt: "desc" },
+        select: {
+          slug: true,
+          name: true,
+          imageUrl: true,
+          basePrice: true,
+        },
+      })
+      .catch(() => null);
   }
 
   const productUrl = featuredProduct
@@ -46,12 +50,26 @@ export default async function Hero() {
     ? `₹${Number(featuredProduct.basePrice).toFixed(2)}`
     : "Made Just For You";
 
+  // Count fulfilled orders, excluding orders deleted by either side.
+  const completedOrders = await prisma.order
+    .count({
+      where: {
+        status: {
+          in: ["DELIVERED", "COMPLETED"],
+        },
+        adminDeletedAt: null,
+        customerDeletedAt: null,
+      },
+    })
+    .catch(() => 0);
+
   return (
     <HeroClient
       productUrl={productUrl}
       productName={productName}
       productImage={productImage}
       productPrice={productPrice}
+      completedOrders={completedOrders}
     />
   );
 }
