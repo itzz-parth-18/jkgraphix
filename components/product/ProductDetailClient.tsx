@@ -663,10 +663,56 @@ export default function ProductDetailClient({
               {product.description}
             </p>
 
-            <div className="mt-3 flex items-baseline gap-3 sm:mt-4">
-              <span className="font-serif text-xl font-bold text-[#1F1816] sm:text-2xl">
-                ₹{Number(product.basePrice).toFixed(2)}
-              </span>
+            <div className="mt-3 space-y-2 sm:mt-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {product.isBestSeller && (
+                  <span className="rounded-full bg-[#1F1816] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
+                    Best Seller
+                  </span>
+                )}
+
+                {product.isMostPopular && (
+                  <span className="rounded-full bg-[#247A45] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
+                    Most Popular
+                  </span>
+                )}
+
+                {product.isBestValue && (
+                  <span className="rounded-full bg-[#285B5B] px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
+                    Best Value
+                  </span>
+                )}
+
+                {product.isOnSale && (
+                  <span className="rounded-full bg-[#D62828] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white">
+                    SALE
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="font-serif text-xl font-bold text-[#1F1816] sm:text-2xl">
+                  ₹{Number(product.basePrice).toFixed(2)}
+                </span>
+
+                {Number(product.compareAtPrice) > Number(product.basePrice) && (
+                  <>
+                    <span className="text-sm text-[#9A8D85] line-through">
+                      ₹{Number(product.compareAtPrice).toFixed(2)}
+                    </span>
+                    <span className="text-xs font-semibold text-emerald-700">
+                      Save ₹{(Number(product.compareAtPrice) - Number(product.basePrice)).toFixed(2)}
+                    </span>
+                    <span className="rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">
+                      {Math.round(
+                        ((Number(product.compareAtPrice) - Number(product.basePrice)) /
+                          Number(product.compareAtPrice)) *
+                          100
+                      )}% OFF
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
@@ -1113,30 +1159,83 @@ export default function ProductDetailClient({
             Related Products
           </h2>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4 xl:grid-cols-5">
             {relatedProducts.map((item) => (
               <a
                 key={item.id}
                 href={`/shop/${item.slug}`}
                 className="overflow-hidden rounded-xl border border-[#EFE8E2] bg-white transition hover:shadow-lg sm:rounded-2xl"
               >
-                <img
-                  src={
-                    item.imageUrl ||
-                    "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=800&auto=format&fit=crop&q=60"
-                  }
-                  alt={item.name}
-                  className="h-36 w-full object-cover sm:h-52"
-                />
+                <div className="relative">
+                  <img
+                    src={
+                      item.imageUrl ||
+                      "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=800&auto=format&fit=crop&q=60"
+                    }
+                    alt={item.name}
+                    className="h-36 w-full object-cover sm:h-52"
+                  />
+
+                  {(item.isBestSeller || item.isMostPopular || item.isBestValue || item.isOnSale) && (
+                    <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
+                      {item.isBestSeller && (
+                        <span className="rounded-full bg-[#1F1816]/90 px-2 py-1 text-[9px] font-semibold uppercase tracking-wide text-white">
+                          Best Seller
+                        </span>
+                      )}
+
+                      {item.isMostPopular && (
+                        <span className="rounded-full bg-[#247A45] px-2 py-1 text-[9px] font-semibold uppercase tracking-wide text-white">
+                          Most Popular
+                        </span>
+                      )}
+
+                      {item.isBestValue && (
+                        <span className="rounded-full bg-[#285B5B] px-2 py-1 text-[9px] font-semibold uppercase tracking-wide text-white">
+                          Best Value
+                        </span>
+                      )}
+
+                      {item.isOnSale && (
+                        <span className="rounded-full bg-[#D62828] px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white">
+                          SALE
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
 
                 <div className="p-3 sm:p-4">
                   <h3 className="line-clamp-2 text-sm font-medium text-[#1F1816] sm:text-base">
                     {item.name}
                   </h3>
 
-                  <p className="mt-1.5 text-base font-semibold text-[#1F1816] sm:mt-2 sm:text-lg">
-                    ₹{Number(item.basePrice).toFixed(2)}
-                  </p>
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:mt-2">
+                    <span className="text-base font-semibold text-[#1F1816] sm:text-lg">
+                      ₹{Number(item.basePrice).toFixed(2)}
+                    </span>
+
+                    {Number(item.compareAtPrice) > Number(item.basePrice) && (
+                      <>
+                        <span className="text-xs text-[#9A8D85] line-through">
+                          ₹{Number(item.compareAtPrice).toFixed(2)}
+                        </span>
+                        <span className="text-[10px] font-semibold text-emerald-700">
+                          {Math.round(
+                            ((Number(item.compareAtPrice) - Number(item.basePrice)) /
+                              Number(item.compareAtPrice)) *
+                              100
+                          )}% OFF
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {Number(item.compareAtPrice) > Number(item.basePrice) && (
+                    <p className="mt-1 text-[10px] font-medium text-emerald-700">
+                      Save ₹{(Number(item.compareAtPrice) - Number(item.basePrice)).toFixed(2)}
+                    </p>
+                  )}
                 </div>
               </a>
             ))}

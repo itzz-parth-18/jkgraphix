@@ -1,9 +1,10 @@
+
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Sparkles, CheckCircle2 } from "lucide-react";
 import CustomizeModal from "./CustomizeModal";
 
 type Props = {
@@ -11,110 +12,212 @@ type Props = {
   productName: string;
   productImage: string;
   productPrice: string;
+  completedOrders: number;
 };
 
-export default function HeroClient({
-  productUrl,
-  productName,
-  productImage,
-  productPrice,
-}: Props) {
+const photos = [
+  {
+    src: "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600",
+    alt: "Decorative wall art",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=600",
+    alt: "Framed artwork",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=600",
+    alt: "Beautiful home interior",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=600",
+    alt: "Colourful art print",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?w=600",
+    alt: "Modern wall artwork",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1503602642458-232111445657?w=600",
+    alt: "Minimal interior decor",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?w=600",
+    alt: "Creative lifestyle decor",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600",
+    alt: "Art and creativity",
+  },
+];
+
+function PhotoRow({ reverse = false }: { reverse?: boolean }) {
+  const images = [...photos, ...photos];
+
+  return (
+    <div className="overflow-hidden">
+      <div
+        className={`jk-photo-track ${reverse ? "jk-photo-reverse" : ""}`}
+      >
+        {images.map((photo, index) => (
+          <div
+            key={`${photo.alt}-${index}`}
+            className="relative h-28 w-36 shrink-0 overflow-hidden rounded-xl sm:h-40 sm:w-52 sm:rounded-2xl lg:h-48 lg:w-64"
+          >
+            <Image
+              src={photo.src}
+              alt={photo.alt}
+              fill
+              unoptimized
+              sizes="(max-width: 640px) 144px, 256px"
+              className="object-cover transition-transform duration-700 hover:scale-110"
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AnimatedCounter() {
+  const [started, setStarted] = useState(false);
+
+  useEffect(() => {
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setStarted(true);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setStarted(true);
+    }, 200);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const digits = [
+    { final: 1, rounds: 3, duration: 2.4 },
+    { final: 0, rounds: 5, duration: 2.7 },
+    { final: 0, rounds: 7, duration: 3 },
+  ];
+
+  return (
+    <span className="inline-flex items-center whitespace-nowrap tabular-nums">
+      {digits.map((digit, index) => {
+        const finalPosition = digit.rounds * 10 + digit.final;
+
+        return (
+          <span
+            key={index}
+            className="relative inline-block h-[1em] w-[0.62em] overflow-hidden align-bottom"
+          >
+            <span
+              className="absolute left-0 top-0 flex flex-col"
+              style={{
+                transform: `translateY(-${started ? finalPosition : 0}em)`,
+                transition: started
+                  ? `transform ${digit.duration}s cubic-bezier(0.12, 0.75, 0.18, 1)`
+                  : "none",
+              }}
+            >
+              {Array.from(
+                { length: digit.rounds * 10 + 10 },
+                (_, number) => (
+                  <span
+                    key={number}
+                    className="flex h-[1em] shrink-0 items-center justify-center leading-none"
+                  >
+                    {number % 10}
+                  </span>
+                )
+              )}
+            </span>
+          </span>
+        );
+      })}
+
+      <span className="ml-1">+</span>
+    </span>
+  );
+}
+
+export default function HeroClient(_props: Props) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-[#EFE8E2] bg-[#EFE8E2]/60 px-3.5 py-7 sm:px-6 sm:py-14 lg:px-12 lg:py-24">
-        <div className="mx-auto max-w-6xl">
+      <section className="relative overflow-hidden bg-[#F7F3EC] pb-12 pt-8 sm:pb-16 sm:pt-10 lg:pb-20">
 
-          {/* Mobile Badge */}
-          <div className="mb-5 flex justify-center lg:hidden">
-            <span className="inline-flex max-w-full items-center justify-center gap-1.5 rounded-full bg-[#C89A84]/15 px-3 py-1.5 text-[8px] font-semibold uppercase leading-tight tracking-[0.08em] text-[#1F1816] sm:px-4 sm:py-2 sm:text-xs">
-              <SparklesIconCustom className="h-3 w-3 shrink-0 text-[#C89A84]" />
-              <span>Custom Perfection, Tailored To Your Vision</span>
+        {/* Social Proof Counter */}
+        <div className="mx-auto mb-6 flex flex-col items-center px-4 text-center sm:mb-8">
+          <div className="mb-2 flex items-center gap-2 text-[#D97736]">
+            <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
+            <span className="text-[11px] font-bold uppercase tracking-[0.2em] sm:text-xs">
+              Our Growing Journey
             </span>
           </div>
 
-          <div className="grid grid-cols-[1.15fr_0.85fr] items-center gap-3 sm:gap-6 lg:grid-cols-12 lg:gap-12">
-
-            {/* Content */}
-            <div className="min-w-0 space-y-3.5 text-left sm:space-y-5 lg:col-span-7 lg:space-y-6 lg:text-left">
-
-              {/* Desktop Badge */}
-              <span className="hidden items-center gap-2 rounded-full bg-[#C89A84]/15 px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#1F1816] lg:mx-0 lg:inline-flex">
-                <SparklesIconCustom className="h-3.5 w-3.5 shrink-0 text-[#C89A84]" />
-                <span>Custom Perfection, Tailored To Your Vision</span>
-              </span>
-
-              <h1 className="font-serif text-[1.7rem] font-semibold leading-[1.08] tracking-[-0.02em] text-[#1F1816] sm:text-4xl sm:leading-tight lg:text-6xl">
-                Gifts engraved with{" "}
-                <span className="italic text-[#C89A84]">their story</span>,
-                not just their name.
-              </h1>
-
-              <p className="text-[11px] leading-5 text-[#6E625C] sm:text-base sm:leading-relaxed lg:max-w-[620px] lg:text-lg">
-                Transform cherished dates, handwritten notes, and unforgettable
-                photos into timeless heirloom keepsake memory boxes and custom
-                gifts.
-              </p>
-
-              {/* Buttons */}
-              <div className="flex w-full flex-col gap-2 pt-1 sm:flex-row sm:gap-3 sm:pt-3 lg:gap-4 lg:pt-4">
-                <button
-                  onClick={() => setIsModalOpen(true)}
-                  className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#1F1816] px-3 py-2.5 text-[10px] font-medium text-white shadow-md transition-all hover:bg-[#322724] active:scale-[0.99] sm:min-h-12 sm:w-auto sm:rounded-xl sm:px-6 sm:py-3.5 sm:text-sm lg:px-8 lg:py-4"
-                >
-                  <span>Customize Gift</span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-                </button>
-
-                <Link
-                  href="/shop"
-                  className="flex min-h-10 w-full items-center justify-center rounded-lg border-2 border-[#C89A84] bg-transparent px-3 py-2.5 text-[10px] font-medium text-[#1F1816] transition-all hover:bg-[#EFE8E2] sm:min-h-12 sm:w-auto sm:rounded-xl sm:px-6 sm:py-3.5 sm:text-sm lg:px-8 lg:py-4"
-                >
-                  Browse Collection
-                </Link>
-              </div>
-            </div>
-
-            {/* Product Image */}
-            <div className="w-full lg:col-span-5">
-              <Link
-                href={productUrl}
-                className="group mx-auto block w-full max-w-[145px] sm:max-w-[280px] lg:max-w-none"
-              >
-                <div className="relative aspect-square overflow-hidden rounded-xl border border-[#C89A84]/30 shadow-xl transition-transform duration-500 sm:rounded-2xl lg:rounded-3xl lg:shadow-2xl group-hover:scale-[1.02]">
-
-                  <Image
-                    src={productImage}
-                    alt={productName}
-                    fill
-                    priority
-                    sizes="(max-width: 639px) 40vw, (max-width: 1023px) 35vw, 42vw"
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-                  {/* Product Info */}
-                  <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between gap-1 rounded-lg border border-[#EFE8E2]/50 bg-white/95 p-1.5 shadow-lg backdrop-blur-md sm:bottom-2 sm:left-2 sm:right-2 sm:rounded-xl sm:p-2.5 lg:bottom-4 lg:left-4 lg:right-4 lg:p-4">
-                    <div className="min-w-0 overflow-hidden pr-0.5">
-                      <p className="truncate font-serif text-[7px] font-semibold text-[#1F1816] sm:text-[10px] lg:text-sm">
-                        {productName}
-                      </p>
-
-                      <p className="hidden truncate text-[7px] text-[#6E625C] sm:block sm:text-[9px] lg:text-xs">
-                        Featured Collection
-                      </p>
-                    </div>
-
-                    <span className="shrink-0 rounded-md bg-[#F9F6F2] px-1.5 py-0.5 font-serif text-[7px] font-semibold text-[#C89A84] sm:px-2 sm:py-1 sm:text-[10px] lg:rounded-lg lg:px-3 lg:py-1 lg:text-sm">
-                      {productPrice}
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            </div>
+          <div className="text-5xl font-extrabold leading-none tracking-tight text-[#211A16] sm:text-6xl lg:text-7xl">
+            <AnimatedCounter />
           </div>
+
+          <p className="mt-2 text-sm font-bold tracking-wide text-[#514438] sm:text-base">
+            Orders Successfully Completed
+          </p>
+
+          <p className="mt-1 text-xs text-[#998A7B] sm:text-sm">
+            Every order adds to our story.
+          </p>
+        </div>
+
+        {/* Moving Photo Rows */}
+        <div className="space-y-3 sm:space-y-4">
+          <PhotoRow />
+          <PhotoRow reverse />
+        </div>
+
+        {/* Hero Content */}
+        <div className="relative z-10 mx-auto -mt-2 max-w-5xl px-5 pt-10 text-center sm:px-8 sm:pt-14 lg:pt-16">
+          <div className="jk-hero-reveal mb-5 inline-flex items-center gap-2 rounded-full border border-[#E6D8C7] bg-white/80 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#514438] shadow-sm sm:text-xs">
+            <Sparkles className="h-3.5 w-3.5 text-[#D97736]" />
+            Made personal. Made memorable.
+          </div>
+
+          <h1 className="jk-hero-reveal mx-auto max-w-4xl font-serif text-4xl font-semibold leading-[1.08] tracking-tight text-[#211A16] sm:text-6xl lg:text-7xl">
+            Turn your moments
+            <br />
+            into{" "}
+            <span className="italic text-[#D97736]">
+              something lasting.
+            </span>
+          </h1>
+
+          <p className="jk-hero-reveal mx-auto mt-5 max-w-xl text-sm leading-6 text-[#71665D] sm:mt-6 sm:text-base sm:leading-7">
+            From personalised gifts to beautiful prints and wall art,
+            discover thoughtful creations made just for you.
+          </p>
+
+          <div className="jk-hero-reveal mt-7 flex flex-col justify-center gap-3 sm:mt-9 sm:flex-row">
+            <Link
+              href="/shop"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#211A16] px-8 py-3 text-sm font-semibold text-white shadow-lg transition duration-300 hover:-translate-y-1 hover:bg-[#3A2D25]"
+            >
+              Explore Collection
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#BFA58C] bg-white/70 px-8 py-3 text-sm font-semibold text-[#211A16] transition duration-300 hover:-translate-y-1 hover:bg-white"
+            >
+              Customize Your Gift
+            </button>
+          </div>
+
+          <p className="mt-7 text-[10px] font-medium uppercase tracking-[0.18em] text-[#998A7B] sm:text-xs">
+            Thoughtfully designed · Made with care
+          </p>
         </div>
       </section>
 
@@ -123,22 +226,5 @@ export default function HeroClient({
         onClose={() => setIsModalOpen(false)}
       />
     </>
-  );
-}
-
-function SparklesIconCustom({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="m12 3-1.912 5.813a2 2 0 0 1 1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
-    </svg>
   );
 }

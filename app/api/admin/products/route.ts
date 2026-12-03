@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
@@ -50,6 +51,11 @@ export async function GET() {
     const formattedProducts = products.map((p: any) => ({
       ...p,
       price: p.basePrice ?? p.price ?? 0,
+      compareAtPrice: p.compareAtPrice ?? null,
+      isBestSeller: Boolean(p.isBestSeller),
+      isMostPopular: Boolean(p.isMostPopular),
+      isBestValue: Boolean(p.isBestValue),
+      isOnSale: Boolean(p.isOnSale),
       galleryUrls: Array.isArray(p.galleryUrls)
         ? p.galleryUrls
         : [],
@@ -85,6 +91,7 @@ export async function POST(req: Request) {
       description,
       basePrice,
       price,
+      compareAtPrice,
       sku,
       imageUrl,
       thumbnailUrl,
@@ -98,6 +105,10 @@ export async function POST(req: Request) {
       isFeatured,
       showOnHomepage,
       isSeasonal,
+      isBestSeller,
+      isMostPopular,
+      isBestValue,
+      isOnSale,
 
       // Product customization
       requiresPhoto,
@@ -110,7 +121,7 @@ export async function POST(req: Request) {
       requiresDeliveryDate,
     } = body;
 
-    if (!name) {
+    if (!name || typeof name !== "string" || !name.trim()) {
       return NextResponse.json(
         { error: "Product name is required" },
         { status: 400 }
@@ -122,6 +133,44 @@ export async function POST(req: Request) {
         { error: "Category is required" },
         { status: 400 }
       );
+    }
+
+    const finalPrice = Number(
+      basePrice !== undefined
+        ? basePrice
+        : price !== undefined
+          ? price
+          : 0
+    );
+
+    if (!Number.isFinite(finalPrice) || finalPrice < 0) {
+      return NextResponse.json(
+        { error: "Please enter a valid selling price" },
+        { status: 400 }
+      );
+    }
+
+    let finalCompareAtPrice: number | null = null;
+
+    if (
+      compareAtPrice !== undefined &&
+      compareAtPrice !== null &&
+      compareAtPrice !== ""
+    ) {
+      finalCompareAtPrice = Number(compareAtPrice);
+
+      if (
+        !Number.isFinite(finalCompareAtPrice) ||
+        finalCompareAtPrice <= finalPrice
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Original price must be greater than the selling price",
+          },
+          { status: 400 }
+        );
+      }
     }
 
     const category = await prisma.category.findUnique({
@@ -137,14 +186,6 @@ export async function POST(req: Request) {
     }
 
     const slug = await generateUniqueSlug(name);
-
-    const finalPrice = Number(
-      basePrice !== undefined
-        ? basePrice
-        : price !== undefined
-          ? price
-          : 0
-    );
 
     const finalSku = sku || `SKU-${Date.now()}`;
 
@@ -209,10 +250,11 @@ export async function POST(req: Request) {
 
     const newProduct = await (prisma as any).product.create({
       data: {
-        name,
+        name: name.trim(),
         slug,
         description: finalDesc,
         basePrice: finalPrice,
+        compareAtPrice: finalCompareAtPrice,
         sku: finalSku,
 
         // Main/thumbnail image.
@@ -222,13 +264,17 @@ export async function POST(req: Request) {
         galleryUrls: normalizedGalleryUrls,
 
         status: status || "PUBLISHED",
-        categoryId: categoryId || null,
+        categoryId,
         productType: category.type,
 
         // Visibility.
         isFeatured: Boolean(isFeatured),
         showOnHomepage: Boolean(showOnHomepage),
         isSeasonal: Boolean(isSeasonal),
+        isBestSeller: Boolean(isBestSeller),
+        isMostPopular: Boolean(isMostPopular),
+        isBestValue: Boolean(isBestValue),
+        isOnSale: Boolean(isOnSale),
 
         // Product customization.
         requiresPhoto: finalRequiresPhoto,

@@ -72,7 +72,7 @@ export default async function ProductPage({ params }: Props) {
         not: product.id,
       },
     },
-    take: 4,
+    take: 5,
     orderBy: {
       createdAt: "desc",
     },

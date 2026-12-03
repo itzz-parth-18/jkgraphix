@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 const faqs = [
   {
     question: "How do I place an order?",
-    answer: "You can browse our catalog, select a product, and choose your customization options. For 'Quick Customize' items, you can add your details directly on the page. For 'Design Consultation' items, you can submit a request and our team will coordinate with you before finalizing the design.",
+    answer: "You can browse our catalog, select a product, and follow the customization instructions provided on its product page. Depending on the product, you can personalize it directly or share your requirements with our team for design assistance.",
   },
   {
     question: "Can I customize the products with my own photos and text?",

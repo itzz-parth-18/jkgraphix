@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -15,6 +16,7 @@ export default function AddProductPage() {
     name: "",
     categoryId: "",
     price: 0,
+    compareAtPrice: "",
     shortDescription: "",
     fullDescription: "",
     thumbnailUrl: "",
@@ -36,6 +38,10 @@ export default function AddProductPage() {
     isFeatured: false,
     showOnHomepage: false,
     isSeasonal: false,
+    isBestSeller: false,
+    isMostPopular: false,
+    isBestValue: false,
+    isOnSale: false,
   });
 
   // Fetch categories from database
@@ -357,7 +363,7 @@ export default function AddProductPage() {
 
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-[#6E625C]">
-              Price (â‚¹)
+              Price (₹)
             </label>
 
             <input
@@ -374,6 +380,28 @@ export default function AddProductPage() {
               }
               className="w-full md:w-1/2 px-4 py-2.5 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]"
             />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[#6E625C]">
+              Original Price / MRP (₹)
+            </label>
+            <input
+              type="number"
+              min="0"
+              placeholder="Leave empty if no discount"
+              value={formData.compareAtPrice}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  compareAtPrice: e.target.value,
+                })
+              }
+              className="w-full md:w-1/2 px-4 py-2.5 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]"
+            />
+            <p className="text-xs text-[#8A7D76]">
+              Enter the original price to display savings and discount.
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -796,7 +824,7 @@ export default function AddProductPage() {
             </select>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
             <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer">
               <input
                 type="checkbox"
@@ -848,6 +876,81 @@ export default function AddProductPage() {
 
               <span className="text-sm font-medium text-[#2C2320]">
                 Seasonal Collection
+              </span>
+            </label>
+
+            {/* BEST SELLER */}
+            <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.isBestSeller}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    isBestSeller: e.target.checked,
+                  })
+                }
+                className="rounded text-[#C89A84] focus:ring-[#C89A84]"
+              />
+
+              <span className="text-sm font-medium text-[#2C2320]">
+                Best Seller
+              </span>
+            </label>
+
+            {/* MOST POPULAR */}
+            <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.isMostPopular}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    isMostPopular: e.target.checked,
+                  })
+                }
+                className="rounded text-[#C89A84] focus:ring-[#C89A84]"
+              />
+
+              <span className="text-sm font-medium text-[#2C2320]">
+                Most Popular
+              </span>
+            </label>
+
+            {/* BEST VALUE */}
+            <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.isBestValue}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    isBestValue: e.target.checked,
+                  })
+                }
+                className="rounded text-[#C89A84] focus:ring-[#C89A84]"
+              />
+
+              <span className="text-sm font-medium text-[#2C2320]">
+                Best Value
+              </span>
+            </label>
+
+            <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.isOnSale}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    isOnSale: e.target.checked,
+                  })
+                }
+                className="rounded text-[#D62828] focus:ring-[#D62828]"
+              />
+
+              <span className="text-sm font-medium text-[#2C2320]">
+                On Sale
               </span>
             </label>
           </div>

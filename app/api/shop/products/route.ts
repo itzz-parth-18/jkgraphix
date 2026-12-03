@@ -1,3 +1,4 @@
+
 // ==========================================
 // 3. Customer Shop API Route (Published Only)
 // Location: app/api/shop/products/route.ts
@@ -22,6 +23,14 @@ export async function GET() {
       slug: p.slug,
       description: p.description,
       price: Number(p.basePrice) || 0,
+      compareAtPrice:
+        p.compareAtPrice != null
+          ? Number(p.compareAtPrice)
+          : null,
+      isBestSeller: Boolean(p.isBestSeller),
+      isMostPopular: Boolean(p.isMostPopular),
+      isBestValue: Boolean(p.isBestValue),
+      isOnSale: Boolean(p.isOnSale),
       imageUrl: p.imageUrl || "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=500&auto=format&fit=crop&q=60",
       category: "Memory Boxes",
     }));

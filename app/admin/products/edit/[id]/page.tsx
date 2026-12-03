@@ -1,3 +1,4 @@
+﻿
 "use client";
 
 import { useState, useEffect, use } from "react";
@@ -23,6 +24,7 @@ export default function EditProductPage({
   const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
   const [basePrice, setBasePrice] = useState("");
+  const [compareAtPrice, setCompareAtPrice] = useState("");
   const [sku, setSku] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
@@ -47,6 +49,10 @@ export default function EditProductPage({
   const [isFeatured, setIsFeatured] = useState(false);
   const [showOnHomepage, setShowOnHomepage] = useState(false);
   const [isSeasonal, setIsSeasonal] = useState(false);
+  const [isBestSeller, setIsBestSeller] = useState(false);
+  const [isMostPopular, setIsMostPopular] = useState(false);
+  const [isBestValue, setIsBestValue] = useState(false);
+  const [isOnSale, setIsOnSale] = useState(false);
 
   useEffect(() => {
     fetchCategories();
@@ -85,6 +91,11 @@ export default function EditProductPage({
               ? product.basePrice.toString()
               : ""
           );
+          setCompareAtPrice(
+            product.compareAtPrice != null
+              ? product.compareAtPrice.toString()
+              : ""
+          );
           setSku(product.sku || "");
           setImageUrl(product.imageUrl || "");
           setGalleryUrls(
@@ -106,6 +117,10 @@ export default function EditProductPage({
             Boolean(product.showOnHomepage)
           );
           setIsSeasonal(Boolean(product.isSeasonal));
+          setIsBestSeller(Boolean(product.isBestSeller));
+          setIsMostPopular(Boolean(product.isMostPopular));
+          setIsBestValue(Boolean(product.isBestValue));
+          setIsOnSale(Boolean(product.isOnSale));
 
           // Product customization options
           const productRequiresPhoto =
@@ -345,6 +360,7 @@ export default function EditProductPage({
             categoryId,
             description,
             basePrice: Number(basePrice) || 0,
+            compareAtPrice: compareAtPrice.trim() === "" ? null : Number(compareAtPrice),
             sku,
             imageUrl,
             galleryUrls,
@@ -355,6 +371,10 @@ export default function EditProductPage({
             isFeatured,
             showOnHomepage,
             isSeasonal,
+            isBestSeller,
+            isMostPopular,
+            isBestValue,
+            isOnSale,
 
             // Product customization
             requiresPhoto,
@@ -487,6 +507,23 @@ export default function EditProductPage({
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-[#6E625C] uppercase mb-1">
+                Original Price / MRP (₹)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={compareAtPrice}
+                onChange={(e) => setCompareAtPrice(e.target.value)}
+                placeholder="Optional"
+                className="w-full px-4 py-2.5 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]"
+              />
+              <p className="text-[11px] text-[#6E625C] mt-1">
+                Leave empty if there is no original price.
+              </p>
+            </div>
             <div>
               <label className="block text-xs font-semibold text-[#6E625C] uppercase mb-1">
                 SKU
@@ -863,7 +900,7 @@ export default function EditProductPage({
             Visibility & Homepage
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer transition">
               <input
                 type="checkbox"
@@ -906,6 +943,67 @@ export default function EditProductPage({
 
               <span className="text-sm font-medium text-[#2C2320]">
                 Seasonal Collection
+              </span>
+            </label>
+
+            {/* BEST SELLER */}
+            <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer transition">
+              <input
+                type="checkbox"
+                checked={isBestSeller}
+                onChange={(e) =>
+                  setIsBestSeller(e.target.checked)
+                }
+                className="rounded text-[#C89A84] focus:ring-[#C89A84]"
+              />
+
+              <span className="text-sm font-medium text-[#2C2320]">
+                Best Seller
+              </span>
+            </label>
+
+            {/* MOST POPULAR */}
+            <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer transition">
+              <input
+                type="checkbox"
+                checked={isMostPopular}
+                onChange={(e) =>
+                  setIsMostPopular(e.target.checked)
+                }
+                className="rounded text-[#C89A84] focus:ring-[#C89A84]"
+              />
+
+              <span className="text-sm font-medium text-[#2C2320]">
+                Most Popular
+              </span>
+            </label>
+
+            {/* BEST VALUE */}
+            <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer transition">
+              <input
+                type="checkbox"
+                checked={isBestValue}
+                onChange={(e) =>
+                  setIsBestValue(e.target.checked)
+                }
+                className="rounded text-[#C89A84] focus:ring-[#C89A84]"
+              />
+
+              <span className="text-sm font-medium text-[#2C2320]">
+                Best Value
+              </span>
+            </label>
+
+            <label className="flex items-center gap-3 p-3 rounded-xl border border-[#EFE8E2] hover:bg-[#F9F6F2]/50 cursor-pointer transition">
+              <input
+                type="checkbox"
+                checked={isOnSale}
+                onChange={(e) => setIsOnSale(e.target.checked)}
+                className="rounded text-[#D62828] focus:ring-[#D62828]"
+              />
+
+              <span className="text-sm font-medium text-[#2C2320]">
+                On Sale
               </span>
             </label>
           </div>

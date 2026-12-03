@@ -21,6 +21,7 @@
   --radius-xl: 1rem;
   --radius-2xl: 1.5rem;
 }
+/* stylelint-enable at-rule-no-unknown */
 
 :root {
   background-color: #FDFBF7;
@@ -30,4 +31,75 @@
 
 h1, h2, h3, h4, .font-serif {
   font-family: var(--font-serif);
+}
+
+/* JK Graphix homepage hero animations */
+
+.jk-photo-track {
+  display: flex;
+  width: max-content;
+  gap: 12px;
+  animation: jk-slide-left 55s linear infinite;
+  will-change: transform;
+}
+
+.jk-photo-reverse {
+  animation-name: jk-slide-right;
+  animation-duration: 65s;
+}
+
+.jk-photo-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes jk-slide-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes jk-slide-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.jk-hero-reveal {
+  animation: jk-fade-up 0.8s ease both;
+}
+
+.jk-hero-reveal:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.jk-hero-reveal:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.jk-hero-reveal:nth-child(4) {
+  animation-delay: 0.45s;
+}
+
+@keyframes jk-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jk-photo-track,
+  .jk-hero-reveal {
+    animation: none !important;
+  }
 }
