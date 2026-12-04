@@ -7,6 +7,7 @@ import { calculateShippingCost } from "@/lib/shipping";
 import { customizationForMode, validateCustomizations } from "@/lib/product-customization";
 import { getCartVariantIssue } from "@/lib/cart-variant";
 import { lockCart, lockCartItems, lockCartVariantProducts } from "@/lib/cart-variant-lock";
+import { isSavedCustomerAddress } from "@/lib/customer-addresses";
 import {
   PaymentStatus,
   OrderStatus,
@@ -218,6 +219,9 @@ export async function POST() {
         (field) => cart[field as keyof typeof cart] !== currentCart[field as keyof typeof currentCart]
       )) {
         return { error: "Your shipping information changed. Please review it and try again." };
+      }
+      if (!await isSavedCustomerAddress(userId, { ...currentCart, addressLine2: currentCart.addressLine2 ?? "" }, tx)) {
+        return { error: "Please select a saved delivery address before starting payment." };
       }
 
       const pendingOrder = await tx.order.create({

@@ -11,7 +11,8 @@ import WhatsAppFloat from "@/components/layout/WhatsAppFloat";
 import NavigationProgress from "@/components/layout/NavigationProgress";
 import CartUIProvider from "@/components/cart/CartUIProvider";
 import { WishlistProvider } from "@/components/customer/WishlistProvider";
-
+import { StoreSettingsProvider } from "@/components/providers/StoreSettingsProvider";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,38 +24,40 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://jkgraphix.com"
-  ),
-  title: {
-    default: "JK Graphix — Custom Printing & Design Solutions",
-    template: "%s | JK Graphix",
-  },
-  description:
-    "Professional custom printing, business branding, and design solutions by JK Graphix.",
-  openGraph: {
-    type: "website",
-    locale: "en_IN",
-    url: "/",
-    siteName: "JK Graphix",
-    title: "JK Graphix — Custom Printing & Design Solutions",
+export async function generateMetadata(): Promise<Metadata> {
+  const { STORE_NAME } = await getStoreSettings();
+  return {
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_SITE_URL || "https://jkgraphix.com"
+    ),
+    title: {
+      default: `${STORE_NAME} — Custom Printing & Design Solutions`,
+      template: `%s | ${STORE_NAME}`,
+    },
     description:
-      "Professional custom printing, business branding, and design solutions.",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "JK Graphix — Custom Printing & Design Solutions",
-    description:
-      "Professional custom printing, business branding, and design solutions.",
-  },
-};
+      `Professional custom printing, business branding, and design solutions by ${STORE_NAME}.`,
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
+      url: "/",
+      siteName: STORE_NAME,
+      title: `${STORE_NAME} — Custom Printing & Design Solutions`,
+      description: "Professional custom printing, business branding, and design solutions.",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${STORE_NAME} — Custom Printing & Design Solutions`,
+      description: "Professional custom printing, business branding, and design solutions.",
+    },
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const settings = await getStoreSettings();
   return (
     <html
       lang="en"
@@ -63,22 +66,24 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col justify-between">
         <NavigationProgress />
 
-        <AuthSessionProvider>
-          <WishlistProvider>
-          <CartUIProvider>
-            <div className="flex-grow">{children}</div>
+        <StoreSettingsProvider settings={settings}>
+          <AuthSessionProvider>
+            <WishlistProvider>
+              <CartUIProvider>
+                <div className="flex-grow">{children}</div>
 
-            <Footer />
+                <Footer />
 
-            <NextSSRPlugin
-              routerConfig={extractRouterConfig(ourFileRouter)}
-            />
-          </CartUIProvider>
-          </WishlistProvider>
-        </AuthSessionProvider>
+                <NextSSRPlugin
+                  routerConfig={extractRouterConfig(ourFileRouter)}
+                />
+              </CartUIProvider>
+            </WishlistProvider>
+          </AuthSessionProvider>
 
-        {/* Global Floating WhatsApp Button */}
-        <WhatsAppFloat />
+          {/* Global Floating WhatsApp Button */}
+          <WhatsAppFloat />
+        </StoreSettingsProvider>
 
         <Script
           src="https://checkout.razorpay.com/v1/checkout.js"

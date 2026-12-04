@@ -5,8 +5,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 
 export default function AdminLoginForm() {
+  const { STORE_NAME, LOGO_URL } = useStoreSettings();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,8 +41,8 @@ export default function AdminLoginForm() {
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center">
         <Image
-        src="/images/logo.jpeg"
-        alt="JK Graphix"
+        src={LOGO_URL}
+        alt={STORE_NAME}
         width={90}
        height={90}
         priority

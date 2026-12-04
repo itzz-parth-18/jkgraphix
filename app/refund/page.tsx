@@ -1,25 +1,24 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, RefreshCcw, XCircle, AlertCircle, CreditCard, Camera } from "lucide-react";
 import type { Metadata } from "next";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
-export const metadata: Metadata = {
-  title: "Refund & Cancellation Policy",
-  description: "Read our policies regarding order cancellations, replacements, and refunds for customized products at JK Graphix.",
-  openGraph: {
-    title: "Refund & Cancellation Policy | JK Graphix",
-    description: "Read our policies regarding order cancellations, replacements, and refunds for customized products at JK Graphix.",
-    url: "/refund",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { STORE_NAME } = await getStoreSettings();
+  const description = `Read our policies regarding order cancellations, replacements, and refunds for customized products at ${STORE_NAME}.`;
+  return { title: "Refund & Cancellation Policy", description, openGraph: { title: `Refund & Cancellation Policy | ${STORE_NAME}`, description, url: "/refund" } };
+}
 
-export default function RefundPolicyPage() {
+export default async function RefundPolicyPage() {
+  const { STORE_NAME, LOGO_URL, SUPPORT_EMAIL } = await getStoreSettings();
   return (
     <div className="min-h-screen bg-[#F9F6F2] text-[#2C2320] flex flex-col">
       <nav className="sticky top-0 z-40 bg-[#F9F6F2]/90 backdrop-blur-md border-b border-[#EFE8E2] px-6 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <Link href="/" className="font-serif text-xl font-bold tracking-tight text-[#1F1816] flex items-center gap-3">
-            <div className="h-8 w-8 rounded-lg bg-[#1F1816] text-[#F9F6F2] flex items-center justify-center font-serif font-bold text-xs">JK</div>
-            <span>JK Graphix</span>
+            <Image src={LOGO_URL} alt="" width={32} height={32} className="h-8 w-8 rounded-lg object-contain" />
+            <span>{STORE_NAME}</span>
           </Link>
           <Link href="/" className="text-xs font-semibold text-[#2C2320] hover:text-[#C89A84] flex items-center gap-1">
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Home
@@ -35,7 +34,7 @@ export default function RefundPolicyPage() {
             <RefreshCcw className="w-8 h-8 text-[#C89A84]" /> Refund & Cancellation
           </h1>
           <p className="text-[#6E625C] text-lg leading-relaxed">
-            Due to the highly personalized nature of the keepsakes we create at JK Graphix, our refund and cancellation policies are strictly tailored to custom-printing industry standards.
+            Due to the highly personalized nature of the keepsakes we create at {STORE_NAME}, our refund and cancellation policies are strictly tailored to custom-printing industry standards.
           </p>
         </div>
 
@@ -109,7 +108,7 @@ export default function RefundPolicyPage() {
           <p className="text-gray-300 max-w-2xl text-sm md:text-base leading-relaxed">
             If you believe you are eligible for a replacement due to a defect or transit damage, please contact us within <strong>48 hours of delivery</strong>. Include your Order Number and clear photographs of the unboxing/damage so our artisan team can assist you swiftly.
           </p>
-          <a href="mailto:support.jkgraphix@gmail.com" className="mt-4 inline-block bg-[#C89A84] text-[#1F1816] px-8 py-3 rounded-xl hover:bg-white transition-colors font-bold">
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-4 inline-block bg-[#C89A84] text-[#1F1816] px-8 py-3 rounded-xl hover:bg-white transition-colors font-bold">
             Email Support
           </a>
         </section>

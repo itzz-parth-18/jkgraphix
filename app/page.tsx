@@ -9,11 +9,14 @@ import HowItWorks from "@/components/homepage/HowItWorks";
 import Testimonials from "@/components/homepage/Testimonials";
 import PortfolioPreview from "@/components/homepage/PortfolioPreview";
 import CallToAction from "@/components/homepage/CallToAction";
+import { getHomepageContent } from "@/lib/homepage-content";
+import { connection } from "next/server";
 
 
 
-export default function HomePage() {
-
+export default async function HomePage() {
+  await connection();
+  const { photos, rating, reviews } = await getHomepageContent();
 
   return (
     <div className="min-h-screen bg-[#F9F6F2] text-[#2C2320] flex flex-col">
@@ -24,7 +27,7 @@ export default function HomePage() {
 
       <main className="flex-grow">
 
-     <Hero />
+     <Hero photos={photos} rating={rating} />
 
 <BestSellers />
 
@@ -36,7 +39,7 @@ export default function HomePage() {
 
      <HowItWorks />
 
-     <Testimonials />
+     <Testimonials reviews={reviews} />
 
      <PortfolioPreview />
 

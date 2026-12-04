@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import ProductDetailClient from "@/components/product/ProductDetailClient";
 import type { Metadata } from "next";
+import { getStoreSettings } from "@/lib/store-settings-server";
 import {
   getLowestActiveVariantPrice,
   getMaximumActiveVariantDiscount,
@@ -24,6 +25,7 @@ type ProductSizeVariantRecord = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const { STORE_NAME } = await getStoreSettings();
 
   const product = await (prisma as any).product.findUnique({
     where: { slug },
@@ -41,10 +43,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: product.name,
-    description: product.description || `Buy ${product.name} custom crafted by JK Graphix.`,
+    description: product.description || `Buy ${product.name} custom crafted by ${STORE_NAME}.`,
     openGraph: {
-      title: `${product.name} | JK Graphix`,
-      description: product.description || `Buy ${product.name} custom crafted by JK Graphix.`,
+      title: `${product.name} | ${STORE_NAME}`,
+      description: product.description || `Buy ${product.name} custom crafted by ${STORE_NAME}.`,
       url: `/shop/${slug}`,
       images: [
         {
@@ -57,6 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params, searchParams }: Props) {
+  const { STORE_NAME } = await getStoreSettings();
   const { slug } = await params;
   const { variantId } = await searchParams;
 
@@ -146,7 +149,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
     "@type": "Product",
     "name": product.name,
     "image": product.imageUrl || "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=500&auto=format&fit=crop&q=60",
-    "description": product.description || `Custom printed ${product.name} by JK Graphix.`,
+    "description": product.description || `Custom printed ${product.name} by ${STORE_NAME}.`,
     "offers": {
       "@type": "Offer",
       "priceCurrency": "INR",
@@ -165,7 +168,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c") }}
       />
       <ProductDetailClient
         key={product.id}

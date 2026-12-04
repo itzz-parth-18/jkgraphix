@@ -1,30 +1,10 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Heart } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
 export default async function Footer() {
-  // Fetch only the settings actually used by the footer.
-  const settings = await prisma.setting.findMany({
-    where: {
-      key: {
-        in: ["INSTAGRAM_URL", "WHATSAPP_NUMBER", "SUPPORT_EMAIL"],
-      },
-    },
-    select: {
-      key: true,
-      value: true,
-    },
-  });
-
-  // Helper function to find setting safely
-  const getSetting = (key: string) =>
-    settings.find((s) => s.key === key)?.value;
-
-  const instagramUrl = getSetting("INSTAGRAM_URL") || "https://instagram.com";
-  const whatsappNum = getSetting("WHATSAPP_NUMBER") || "917978658304";
-  const supportEmail =
-    getSetting("SUPPORT_EMAIL") ||
-    "support.jkgraphix@gmail.com";
+  const { STORE_NAME, LOGO_URL, INSTAGRAM_URL, WHATSAPP_NUMBER, SUPPORT_EMAIL } = await getStoreSettings();
 
   return (
     <footer className="border-t border-[#322724] bg-[#1F1816] pt-10 pb-8 text-[#F9F6F2] transition-colors duration-300 sm:pt-16 sm:pb-12">
@@ -39,12 +19,10 @@ export default async function Footer() {
               href="/"
               className="group inline-flex items-center gap-2.5 sm:gap-3"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C89A84] font-serif text-sm font-bold text-[#1F1816] shadow-md sm:h-10 sm:w-10">
-                JK
-              </div>
+              <Image src={LOGO_URL} alt="" width={40} height={40} className="h-9 w-9 shrink-0 rounded-xl object-contain sm:h-10 sm:w-10" />
 
               <span className="font-serif text-xl font-bold tracking-tight text-white transition-colors group-hover:text-[#C89A84] sm:text-2xl">
-                JK Graphix
+                {STORE_NAME}
               </span>
             </Link>
 
@@ -63,12 +41,10 @@ export default async function Footer() {
                 href="/"
                 className="group inline-flex items-center gap-3"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C89A84] font-serif text-sm font-bold text-[#1F1816] shadow-md">
-                  JK
-                </div>
+                <Image src={LOGO_URL} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-xl object-contain" />
 
                 <span className="font-serif text-2xl font-bold tracking-tight text-white transition-colors group-hover:text-[#C89A84]">
-                  JK Graphix
+                  {STORE_NAME}
                 </span>
               </Link>
 
@@ -176,7 +152,7 @@ export default async function Footer() {
 
               <div className="flex flex-col gap-2.5 text-[12px] leading-5 sm:gap-3 sm:text-sm">
                 <a
-                  href={instagramUrl}
+                  href={INSTAGRAM_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 text-[#A3958E] transition-colors hover:text-[#C89A84]"
@@ -188,7 +164,7 @@ export default async function Footer() {
                 </a>
 
                 <a
-                  href={`https://wa.me/${whatsappNum}`}
+                  href={`https://wa.me/${WHATSAPP_NUMBER}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 text-[#A3958E] transition-colors hover:text-[#C89A84]"
@@ -200,7 +176,7 @@ export default async function Footer() {
                 </a>
 
                 <a
-                  href={`mailto:${supportEmail}`}
+                  href={`mailto:${SUPPORT_EMAIL}`}
                   className="flex items-center gap-2 text-[#A3958E] transition-colors hover:text-[#C89A84]"
                 >
                   <span className="shrink-0 font-bold text-[#C89A84]">
@@ -215,7 +191,7 @@ export default async function Footer() {
 
         {/* Bottom */}
         <div className="flex flex-col items-center justify-between gap-2.5 pt-5 text-center text-[10px] leading-4 text-[#A3958E] sm:flex-row sm:gap-4 sm:pt-8 sm:text-xs sm:text-left">
-          <p>© 2026 JK Graphix. All Rights Reserved.</p>
+          <p>© 2026 {STORE_NAME}. All Rights Reserved.</p>
 
           <p className="flex items-center justify-center gap-1.5">
             <span>Designed with</span>

@@ -1,16 +1,14 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
-export const metadata: Metadata = {
-  title: "Frequently Asked Questions",
-  description: "Find answers regarding custom orders, personalization options, and processing times at JK Graphix.",
-  openGraph: {
-    title: "Frequently Asked Questions | JK Graphix",
-    description: "Find answers regarding custom orders, personalization options, and processing times at JK Graphix.",
-    url: "/faq",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { STORE_NAME } = await getStoreSettings();
+  const description = `Find answers regarding custom orders, personalization options, and processing times at ${STORE_NAME}.`;
+  return { title: "Frequently Asked Questions", description, openGraph: { title: `Frequently Asked Questions | ${STORE_NAME}`, description, url: "/faq" } };
+}
 
 const faqs = [
   {
@@ -35,7 +33,8 @@ const faqs = [
   },
 ];
 
-export default function FAQPage() {
+export default async function FAQPage() {
+  const { STORE_NAME, LOGO_URL } = await getStoreSettings();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -58,8 +57,8 @@ export default function FAQPage() {
       <nav className="sticky top-0 z-40 bg-[#F9F6F2]/90 backdrop-blur-md border-b border-[#EFE8E2] px-6 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <Link href="/" className="font-serif text-xl font-bold tracking-tight text-[#1F1816] flex items-center gap-3">
-            <div className="h-8 w-8 rounded-lg bg-[#1F1816] text-[#F9F6F2] flex items-center justify-center font-serif font-bold text-xs">JK</div>
-            <span>JK Graphix</span>
+            <Image src={LOGO_URL} alt="" width={32} height={32} className="h-8 w-8 rounded-lg object-contain" />
+            <span>{STORE_NAME}</span>
           </Link>
           <Link href="/" className="text-xs font-semibold text-[#2C2320] hover:text-[#C89A84] flex items-center gap-1">
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Home

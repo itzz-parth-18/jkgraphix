@@ -4,6 +4,7 @@ import {
   ShieldCheck,
   BadgeDollarSign,
 } from "lucide-react";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
 const features = [
   {
@@ -28,13 +29,14 @@ const features = [
   },
 ];
 
-export default function WhyChoose() {
+export default async function WhyChoose() {
+  const { STORE_NAME } = await getStoreSettings();
   return (
     <section className="bg-white px-4 py-12 sm:px-6 sm:py-16">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 text-center sm:mb-12">
           <h2 className="text-2xl font-bold text-[#1F1816] sm:text-3xl">
-            Why Choose JK Graphix
+            Why Choose {STORE_NAME}
           </h2>
 
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#6E625C] sm:mt-3">

@@ -8,8 +8,6 @@ type Props = {
   startOnView?: boolean;
 };
 
-export const COMPLETED_ORDERS_DISPLAY_COUNT = 100;
-
 export default function CompletedOrdersCounter({
   count,
   className = "",

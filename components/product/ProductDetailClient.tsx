@@ -5,14 +5,13 @@ import { useSession } from "next-auth/react";
 import { UploadButton } from "@uploadthing/react";
 import CustomizationEngine from "@/components/CustomizationEngine";
 import CartDrawer, { CartItem } from "@/components/CartDrawer";
-import CompletedOrdersCounter, {
-  COMPLETED_ORDERS_DISPLAY_COUNT,
-} from "@/components/shared/CompletedOrdersCounter";
+import CompletedOrdersCounter from "@/components/shared/CompletedOrdersCounter";
 import ScrollReveal from "@/components/shared/ScrollReveal";
 import WishlistButton from "@/components/customer/WishlistButton";
 import ProductReviews, { ProductReviewSummary, type ReviewSummary } from "@/components/product/ProductReviews";
 import { summarizeBoxContents } from "@/lib/product-box-summary";
 import { enqueueLatestQuantityUpdate } from "@/lib/cart-quantity-queue";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import {
   ShoppingBag,
   Sparkles,
@@ -39,6 +38,7 @@ export default function ProductDetailClient({
   relatedProducts,
   initialVariantId,
 }: Props) {
+  const { STORE_NAME, WHATSAPP_NUMBER, COMPLETED_ORDERS_COUNT } = useStoreSettings();
   const { data: session, status: sessionStatus } = useSession();
   const [reviewSummary, setReviewSummary] = useState<ReviewSummary | null>(null);
 
@@ -1379,8 +1379,8 @@ export default function ProductDetailClient({
 
               {isCR && (
                 <a
-                  href={`https://wa.me/917978658304?text=${encodeURIComponent(
-                    `Hi JK Graphix, I am interested in designing a custom ${product.name}.`
+                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                    `Hi ${STORE_NAME}, I am interested in designing a custom ${product.name}.`
                   )}`}
                   target="_blank"
                   rel="noreferrer"
@@ -1464,7 +1464,7 @@ export default function ProductDetailClient({
                   <ChevronDown className="h-4 w-4 shrink-0 text-[#8A7B72] transition-transform group-open:rotate-180" />
                 </summary>
                 <div className="border-t border-[#EEE6DE] px-4 py-4 text-sm leading-7 text-[#786C66]">
-                  {product.description || "A thoughtfully made JK Graphix product."}
+                  {product.description || `A thoughtfully made ${STORE_NAME} product.`}
                 </div>
               </details>
 
@@ -1497,7 +1497,7 @@ export default function ProductDetailClient({
                     Find your next favorite
                   </span>
                   <span className="mt-1 block font-serif text-2xl font-semibold tracking-tight text-[#2C221E] sm:text-3xl">
-                    More from JK Graphix
+                    More from {STORE_NAME}
                   </span>
                 </span>
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E8DFD6] bg-white text-[#6F625A] transition group-open:bg-[#2C221E] group-open:text-white">
@@ -1601,7 +1601,7 @@ export default function ProductDetailClient({
           </div>
           <div className="font-extrabold leading-none tracking-tight text-[#2C221E]">
             <CompletedOrdersCounter
-              count={COMPLETED_ORDERS_DISPLAY_COUNT}
+              count={Number(COMPLETED_ORDERS_COUNT)}
               className="text-5xl sm:text-6xl"
             />
           </div>

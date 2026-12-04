@@ -10,12 +10,14 @@ import CartSummary from "@/components/cart/CartSummary";
 import EmptyCart from "@/components/cart/EmptyCart";
 import CartRecommendations from "@/components/cart/CartRecommendations";
 import { notifyCartChanged } from "@/components/cart/CartUIProvider";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 import {
   getCartItemUnitPrice,
   type CartPageData,
 } from "@/components/cart/cart-types";
 
 export default function CartPage() {
+  const { STORE_NAME } = useStoreSettings();
   const { status } = useSession();
 
   const [cart, setCart] = useState<CartPageData | null>(null);
@@ -25,7 +27,10 @@ export default function CartPage() {
   const debounceTimers = useRef<{ [key: string]: NodeJS.Timeout }>({});
 
   useEffect(() => {
-    document.title = "Shopping Cart | JK Graphix";
+    document.title = `Shopping Cart | ${STORE_NAME}`;
+  }, [STORE_NAME]);
+
+  useEffect(() => {
     fetchCart();
   }, []);
 

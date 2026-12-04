@@ -1,26 +1,25 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, Camera, Sparkles, Gift, ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
-export const metadata: Metadata = {
-  title: "About Us | JK Graphix",
-  description: "Learn about JK Graphix's journey in crafting personalized memories and custom keepsakes with precision and passion.",
-  openGraph: {
-    title: "About Us | JK Graphix",
-    description: "Learn about JK Graphix's journey in crafting personalized memories and custom keepsakes with precision and passion.",
-    url: "/about",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { STORE_NAME } = await getStoreSettings();
+  const description = `Learn about ${STORE_NAME}'s journey in crafting personalized memories and custom keepsakes with precision and passion.`;
+  return { title: "About Us", description, openGraph: { title: `About Us | ${STORE_NAME}`, description, url: "/about" } };
+}
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const { STORE_NAME, LOGO_URL } = await getStoreSettings();
   return (
     <div className="min-h-screen bg-[#F9F6F2] text-[#2C2320] flex flex-col">
       {/* Navigation */}
       <nav className="sticky top-0 z-40 bg-[#F9F6F2]/90 backdrop-blur-md border-b border-[#EFE8E2] px-6 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <Link href="/" className="font-serif text-xl font-bold tracking-tight text-[#1F1816] flex items-center gap-3">
-            <div className="h-8 w-8 rounded-lg bg-[#1F1816] text-[#F9F6F2] flex items-center justify-center font-serif font-bold text-xs">JK</div>
-            <span>JK Graphix</span>
+            <Image src={LOGO_URL} alt="" width={32} height={32} className="h-8 w-8 rounded-lg object-contain" />
+            <span>{STORE_NAME}</span>
           </Link>
           <Link href="/" className="text-xs font-semibold text-[#2C2320] hover:text-[#C89A84] flex items-center gap-1 transition-colors">
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Home
@@ -36,7 +35,7 @@ export default function AboutPage() {
             Custom Perfection, Tailored to Your Vision
           </h1>
           <p className="text-[#6E625C] text-lg max-w-2xl mx-auto leading-relaxed">
-            We believe every celebration deserves a personal touch. Welcome to JK Graphix, where your favorite moments become unforgettable keepsakes.
+            We believe every celebration deserves a personal touch. Welcome to {STORE_NAME}, where your favorite moments become unforgettable keepsakes.
           </p>
         </div>
 
@@ -49,7 +48,7 @@ export default function AboutPage() {
             <span className="text-[#C89A84] text-xs font-bold uppercase tracking-widest">Our Heritage</span>
             <h2 className="font-serif text-3xl font-bold">Built on Passion & Precision</h2>
             <p className="text-gray-300 leading-relaxed text-sm md:text-base">
-              JK Graphix was born out of a simple idea: gifting shouldn't be stressful, and it shouldn't be generic. Founded with an eye for meticulous detail, we approach every customized gift like a precision project.
+              {STORE_NAME} was born out of a simple idea: gifting shouldn't be stressful, and it shouldn't be generic. Founded with an eye for meticulous detail, we approach every customized gift like a precision project.
             </p>
           </div>
 
