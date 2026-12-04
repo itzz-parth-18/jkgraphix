@@ -245,6 +245,8 @@ export default async function FeaturedCategories() {
                         <div className="mt-auto">
                           <ProductCardActions
                             productId={product.id}
+                            name={product.name}
+                            imageUrl={product.imageUrl}
                             slug={product.slug}
                             price={sellingPrice}
                             hasSizeVariants={hasSizeVariants}

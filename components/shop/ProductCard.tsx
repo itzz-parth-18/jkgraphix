@@ -147,6 +147,8 @@ export default function ProductCard({ product }: Props) {
 
             <ProductCardActions
               productId={product.id}
+              name={product.name}
+              imageUrl={product.imageUrl}
               slug={product.slug}
               price={product.price}
               hasSizeVariants={product.hasSizeVariants}

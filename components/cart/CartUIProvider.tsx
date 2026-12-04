@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import CartDrawer, { type CartItem } from "@/components/CartDrawer";
+import { enqueueLatestQuantityUpdate } from "@/lib/cart-quantity-queue";
 
 const CART_CHANGED_EVENT = "jkgraphix:cart-changed";
 
@@ -19,6 +20,7 @@ type CartChangedDetail = {
   itemCount?: number;
   openDrawer?: boolean;
   refresh?: boolean;
+  addedItem?: CartItem;
 };
 
 type CartContextValue = {
@@ -123,6 +125,12 @@ export default function CartUIProvider({
   const [itemCount, setItemCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const latestRequest = useRef(0);
+  const pendingQuantityUpdates = useRef(
+    new Map<string, { quantity: number }>()
+  );
+  const [savingItemIds, setSavingItemIds] = useState<Set<string>>(
+    new Set()
+  );
 
   const refreshCart = useCallback(async () => {
     const requestId = ++latestRequest.current;
@@ -145,7 +153,12 @@ export default function CartUIProvider({
       const payload: unknown = await response.json();
       if (requestId !== latestRequest.current) return;
 
-      const nextItems = getDrawerItems(payload);
+      const nextItems = getDrawerItems(payload).map((item) => {
+        const pendingUpdate = pendingQuantityUpdates.current.get(item.id);
+        return pendingUpdate
+          ? { ...item, quantity: pendingUpdate.quantity }
+          : item;
+      });
       setItems(nextItems);
       setItemCount(countItems(nextItems));
     } catch (error) {
@@ -166,6 +179,20 @@ export default function CartUIProvider({
         latestRequest.current += 1;
       }
 
+      if (detail.addedItem) {
+        const addedItem = detail.addedItem;
+        setItems((current) => {
+          const alreadyInCart = current.some(
+            (item) => item.id === addedItem.id
+          );
+          return alreadyInCart
+            ? current.map((item) =>
+                item.id === addedItem.id ? addedItem : item
+              )
+            : [addedItem, ...current];
+        });
+      }
+
       if (typeof detail.itemCount === "number") {
         setItemCount(Math.max(0, detail.itemCount));
       } else if (typeof countDelta === "number") {
@@ -174,16 +201,10 @@ export default function CartUIProvider({
         );
       }
 
-      if (detail.openDrawer && detail.refresh === false) {
-        setIsOpen(true);
-      }
+      if (detail.openDrawer) setIsOpen(true);
 
       if (detail.refresh !== false) {
-        void refreshCart().then(() => {
-          if (detail.openDrawer) {
-            setIsOpen(true);
-          }
-        });
+        void refreshCart();
       }
     };
 
@@ -193,7 +214,7 @@ export default function CartUIProvider({
   }, [refreshCart]);
 
   const handleUpdateQuantity = useCallback(
-    async (id: string, quantity: number) => {
+    (id: string, quantity: number) => {
       const currentItem = items.find((item) => item.id === id);
       if (!currentItem || quantity < 1) return;
 
@@ -203,23 +224,36 @@ export default function CartUIProvider({
         )
       );
       setItemCount((current) => current + quantity - currentItem.quantity);
+      setSavingItemIds((current) => new Set(current).add(id));
 
-      try {
-        const response = await fetch(`/api/cart/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ quantity }),
-        });
+      enqueueLatestQuantityUpdate(
+        pendingQuantityUpdates.current,
+        id,
+        quantity,
+        async (quantityToPersist) => {
+          const response = await fetch(`/api/cart/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ quantity: quantityToPersist }),
+          });
 
-        if (!response.ok) {
-          throw new Error(`Cart update failed with status ${response.status}.`);
-        }
-
-        await refreshCart();
-      } catch (error) {
-        console.error("Failed to update shared cart quantity.", error);
-        await refreshCart();
-      }
+          if (!response.ok) {
+            throw new Error(
+              `Cart update failed with status ${response.status}.`
+            );
+          }
+        },
+        async (error) => {
+          console.error("Failed to update shared cart quantity.", error);
+          await refreshCart();
+        },
+        () =>
+          setSavingItemIds((current) => {
+            const next = new Set(current);
+            next.delete(id);
+            return next;
+          })
+      );
     },
     [items, refreshCart]
   );
@@ -261,6 +295,7 @@ export default function CartUIProvider({
         items={items}
         onRemoveItem={(id) => void handleRemoveItem(id)}
         onUpdateQuantity={handleUpdateQuantity}
+        savingItemIds={savingItemIds}
       />
     </CartContext.Provider>
   );

@@ -3,6 +3,7 @@
 import { Minus, Plus } from "lucide-react";
 
 type Props = {
+  itemName: string;
   quantity: number;
   onDecrease: () => void;
   onIncrease: () => void;
@@ -10,33 +11,40 @@ type Props = {
 };
 
 export default function QuantitySelector({
+  itemName,
   quantity,
   onDecrease,
   onIncrease,
   disabled = false,
 }: Props) {
   return (
-    <div className="inline-flex items-center rounded-xl border border-[#EFE8E2] bg-white">
+    <div className="inline-flex h-11 items-center rounded-full border border-[#E5DDD5] bg-[#FDFBF7]">
       <button
         type="button"
         onClick={onDecrease}
+        aria-label={`Decrease ${itemName} quantity`}
         disabled={disabled || quantity <= 1}
-        className="p-2 text-[#6E625C] transition hover:bg-[#F9F6F2] disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-[#62564E] transition-colors hover:bg-[#F3E9E1] hover:text-[#241C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A8785E] disabled:cursor-not-allowed disabled:opacity-35"
       >
-        <Minus className="h-4 w-4" />
+        <Minus aria-hidden="true" className="h-4 w-4" />
       </button>
 
-      <span className="min-w-[48px] px-3 text-center text-sm font-semibold text-[#1F1816]">
+      <span
+        aria-live="polite"
+        aria-atomic="true"
+        className="min-w-8 text-center text-sm font-semibold tabular-nums text-[#352A25]"
+      >
         {quantity}
       </span>
 
       <button
-  type="button"
-  onClick={onIncrease}
-  disabled={disabled}
-  className="p-2 text-[#6E625C] transition hover:bg-[#F9F6F2] disabled:cursor-not-allowed disabled:opacity-40"
->
-        <Plus className="h-4 w-4" />
+        type="button"
+        onClick={onIncrease}
+        aria-label={`Increase ${itemName} quantity`}
+        disabled={disabled}
+        className="flex h-11 w-11 items-center justify-center rounded-full text-[#62564E] transition-colors hover:bg-[#F3E9E1] hover:text-[#241C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A8785E] disabled:cursor-not-allowed disabled:opacity-35"
+      >
+        <Plus aria-hidden="true" className="h-4 w-4" />
       </button>
     </div>
   );

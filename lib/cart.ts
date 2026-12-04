@@ -1,6 +1,6 @@
+
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { customizationForMode } from "@/lib/product-customization";
 
 export async function getCart(userId?: string) {
   let resolvedUserId = userId;
@@ -55,13 +55,9 @@ export async function getCart(userId?: string) {
   });
 
   if (!user?.cart) return null;
-  return {
-    ...user.cart,
-    items: user.cart.items.map((item) => ({
-      ...item,
-      customizations: customizationForMode(item.product.customizationMode, item.customizations),
-    })),
-  };
+
+  // Preserve customization data for every mode, including NONE.
+  return user.cart;
 }
 
 /**

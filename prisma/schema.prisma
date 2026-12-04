@@ -15,6 +15,7 @@ model Product {
   sku                     String?              @unique
   imageUrl                String?
   galleryUrls             String[]             @default([])
+  boxContents             String[]             @default([])
   status                  String               @default("PUBLISHED")
   createdAt               DateTime             @default(now())
   updatedAt               DateTime             @updatedAt
