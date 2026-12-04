@@ -93,6 +93,7 @@ export async function GET() {
           paymentStatus: order.paymentStatus,
           amount: Number(order.totalAmount) || 0,
           date: new Date(order.createdAt).toLocaleDateString("en-IN"),
+          createdAt: order.createdAt.toISOString(),
           internalNotes: [],
         });
       } else {
@@ -110,6 +111,7 @@ export async function GET() {
           paymentStatus: order.paymentStatus,
           orderStatus: order.status || "PENDING",
           date: new Date(order.createdAt).toLocaleDateString("en-IN"),
+          createdAt: order.createdAt.toISOString(),
           customization: {
             photos,
             customName:

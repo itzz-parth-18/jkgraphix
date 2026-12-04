@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
-import { 
-  Search, Filter, Eye, Edit3, Trash2, CheckCircle2, 
-  Clock, Package, MessageSquare, ArrowRight, User, Phone, Mail, Calendar, Sparkles, FileText
+import {
+  Search, Filter, Eye, Trash2, User, Phone, Mail, FileText
 } from "lucide-react";
+import { getAdminOrderList } from "@/lib/admin-order-list";
 
 export type OrderStatus =
   | "PENDING"
@@ -33,6 +32,7 @@ export interface Order {
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
   date: string;
+  createdAt: string;
   customization: {
     photos: string[];
     customName?: string;
@@ -62,11 +62,11 @@ export interface Consultation {
   paymentStatus: PaymentStatus;
   amount: number;
   date: string;
+  createdAt: string;
   internalNotes: string[];
 }
 
 export default function AdminOrdersPage() {
-  const [activeTab, setActiveTab] = useState<"orders" | "consultations">("orders");
   const [orders, setOrders] = useState<Order[]>([]);
   const [consultations, setConsultations] = useState<Consultation[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -169,31 +169,7 @@ export default function AdminOrdersPage() {
     }
   };
 
-  // Filter logic for Orders
-  const filteredOrders = orders.filter(o => {
-    const matchesSearch = 
-      o.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      o.phone.includes(searchQuery) ||
-      o.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      o.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      o.productName.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === "ALL" || o.orderStatus === statusFilter;
-    const matchesPayment = paymentFilter === "ALL" || o.paymentStatus === paymentFilter;
-    return matchesSearch && matchesStatus && matchesPayment;
-  });
-
-  // Filter logic for Consultations
-  const filteredConsultations = consultations.filter(c => {
-    const matchesSearch = 
-      c.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.phone.includes(searchQuery) ||
-      (c.orderNumber && c.orderNumber.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      c.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.productName.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === "ALL" || c.orderStatus === statusFilter;
-    const matchesPayment = paymentFilter === "ALL" || c.paymentStatus === paymentFilter;
-    return matchesSearch && matchesStatus && matchesPayment;
-  });
+  const filteredOrders = getAdminOrderList(orders, consultations, searchQuery, statusFilter, paymentFilter);
 
   // Helper to extract category name safely
   const getCategoryName = (category: string | { name?: string } | undefined) => {
@@ -210,26 +186,6 @@ export default function AdminOrdersPage() {
           <h1 className="font-serif text-3xl font-bold text-[#1F1816]">Orders & Consultations</h1>
           <p className="text-sm text-[#6E625C]">Manage direct customer orders and bespoke design requests.</p>
         </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex border-b border-[#EFE8E2] gap-8">
-        <button
-          onClick={() => { setActiveTab("orders"); setStatusFilter("ALL"); setPaymentFilter("ALL"); }}
-          className={`pb-3 font-medium text-sm transition relative ${
-            activeTab === "orders" ? "text-[#1F1816] font-semibold border-b-2 border-[#1F1816]" : "text-[#6E625C] hover:text-[#1F1816]"
-          }`}
-        >
-          Quick Customize Orders ({orders.length})
-        </button>
-        <button
-          onClick={() => { setActiveTab("consultations"); setStatusFilter("ALL"); setPaymentFilter("ALL"); }}
-          className={`pb-3 font-medium text-sm transition relative ${
-            activeTab === "consultations" ? "text-[#1F1816] font-semibold border-b-2 border-[#1F1816]" : "text-[#6E625C] hover:text-[#1F1816]"
-          }`}
-        >
-          Design Consultation Requests ({consultations.length})
-        </button>
       </div>
 
       {/* Search & Filters Bar */}
@@ -279,8 +235,7 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      {/* Tables based on Active Tab */}
-      {activeTab === "orders" ? (
+      {/* Orders and consultation orders */}
         <div className="bg-white rounded-2xl border border-[#EFE8E2] shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -300,11 +255,16 @@ export default function AdminOrdersPage() {
                 {loading ? (
                   <tr><td colSpan={8} className="py-12 text-center text-[#6E625C]">Loading orders...</td></tr>
                 ) : filteredOrders.length === 0 ? (
-                  <tr><td colSpan={8} className="py-12 text-center text-[#6E625C]">No quick customize orders found.</td></tr>
+                  <tr><td colSpan={8} className="py-12 text-center text-[#6E625C]">No orders found.</td></tr>
                 ) : (
-                  filteredOrders.map((order) => (
+                  filteredOrders.map((entry) => {
+                    const order = entry.record;
+                    return (
                     <tr key={order.id} className="hover:bg-[#F9F6F2]/40 transition">
-                      <td className="py-4 px-6 font-semibold text-[#1F1816]">{order.orderNumber}</td>
+                      <td className="py-4 px-6 font-semibold text-[#1F1816]">
+                        {order.orderNumber || order.id}
+                        {entry.kind === "consultation" && <span className="ml-2 inline-flex rounded-lg bg-[#F5E9E2] px-2 py-1 text-xs font-medium text-[#704B3E]">Consultation</span>}
+                      </td>
                       <td className="py-4 px-6">
                         <p className="font-medium text-[#1F1816]">{order.customerName}</p>
                         <p className="text-xs text-[#6E625C]">{order.phone}</p>
@@ -342,7 +302,7 @@ export default function AdminOrdersPage() {
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
-                            onClick={() => setSelectedOrder(order)}
+                            onClick={() => entry.kind === "order" ? setSelectedOrder(entry.record) : setSelectedConsultation(entry.record)}
                             className="p-2 rounded-lg bg-[#F9F6F2] hover:bg-[#EFE8E2] text-[#6E625C] hover:text-[#1F1816] transition"
                             title="View Details"
                           >
@@ -358,97 +318,13 @@ export default function AdminOrdersPage() {
                         </div>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
         </div>
-      ) : (
-        <div className="bg-white rounded-2xl border border-[#EFE8E2] shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#F9F6F2]/60 border-b border-[#EFE8E2] text-xs font-semibold text-[#6E625C] uppercase tracking-wider">
-                  <th className="py-4 px-6">Order Number</th>
-                  <th className="py-4 px-6">Customer</th>
-                  <th className="py-4 px-6">Product / Category</th>
-                  <th className="py-4 px-6">Amount</th>
-                  <th className="py-4 px-6">Payment</th>
-                  <th className="py-4 px-6">Status</th>
-                  <th className="py-4 px-6">Date</th>
-                  <th className="py-4 px-6 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EFE8E2] text-sm">
-                {loading ? (
-                  <tr><td colSpan={8} className="py-12 text-center text-[#6E625C]">Loading consultations...</td></tr>
-                ) : filteredConsultations.length === 0 ? (
-                  <tr><td colSpan={8} className="py-12 text-center text-[#6E625C]">No design consultation requests found.</td></tr>
-                ) : (
-                  filteredConsultations.map((consult) => (
-                    <tr key={consult.id} className="hover:bg-[#F9F6F2]/40 transition">
-                      <td className="py-4 px-6 font-semibold text-[#1F1816]">{consult.orderNumber || consult.id}</td>
-                      <td className="py-4 px-6">
-                        <p className="font-medium text-[#1F1816]">{consult.customerName}</p>
-                        <p className="text-xs text-[#6E625C]">{consult.phone}</p>
-                      </td>
-                      <td className="py-4 px-6">
-                        <p className="font-medium text-[#2C2320]">{consult.productName}</p>
-                        <p className="text-xs text-[#6E625C]">{getCategoryName(consult.category)}</p>
-                      </td>
-                      <td className="py-4 px-6 font-semibold text-[#1F1816]">₹{consult.amount.toLocaleString("en-IN")}</td>
-                      <td className="py-4 px-6">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium ${
-                          consult.paymentStatus === "PAID" ? "bg-emerald-50 text-emerald-800" :
-                          consult.paymentStatus === "PENDING" ? "bg-amber-50 text-amber-800" : "bg-gray-100 text-gray-700"
-                        }`}>
-                          {consult.paymentStatus}
-                        </span>
-                      </td>
-                      <td className="py-4 px-6">
-                        <select
-                          value={consult.orderStatus}
-                          onChange={(e) => handleUpdateOrderStatus(consult.id, e.target.value as OrderStatus)}
-                          className="bg-[#F9F6F2] border border-[#EFE8E2] px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#2C2320] focus:outline-none focus:border-[#C89A84]"
-                        >
-                          <option value="PENDING">Pending</option>
-                          <option value="CONFIRMED">Confirmed</option>
-                          <option value="DESIGNING">Designing</option>
-                          <option value="PRINTING">In Production</option>
-                          <option value="SHIPPED">Shipped</option>
-                          <option value="DELIVERED">Delivered</option>
-                          <option value="COMPLETED">Completed</option>
-                          <option value="CANCELLED">Cancelled</option>
-                        </select>
-                      </td>
-                      <td className="py-4 px-6 text-xs text-[#6E625C]">{consult.date}</td>
-                      <td className="py-4 px-6 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => setSelectedConsultation(consult)}
-                            className="p-2 rounded-lg bg-[#F9F6F2] hover:bg-[#EFE8E2] text-[#6E625C] hover:text-[#1F1816] transition"
-                            title="View Details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteOrder(consult.id)}
-                            className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition"
-                            title="Delete Order"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
 
       {/* ORDER DETAILS MODAL */}
       {selectedOrder && (

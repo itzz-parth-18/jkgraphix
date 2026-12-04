@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import ShippingForm from "./ShippingForm";
 import OrderSummary from "./OrderSummary";
 import type { AddressValues } from "@/components/customer/address-types";
@@ -16,11 +16,13 @@ export default function CheckoutClient({
   const [shippingCost, setShippingCost] = useState<number | null>(null);
   const [savedContact, setSavedContact] = useState<Pick<AddressValues, "fullName" | "email" | "phone"> | null>(null);
 
-  function handleShippingSaved(cost: number, contact: AddressValues) {
+  const handleShippingSaved = useCallback((cost: number, contact: AddressValues) => {
     setShippingCost(cost);
     setSavedContact(contact);
     setShippingSaved(true);
-  }
+  }, []);
+
+  const handleShippingChanged = useCallback(() => setShippingSaved(false), []);
 
   return (
     <div className="grid gap-5 sm:gap-6 lg:grid-cols-3 lg:gap-8">
@@ -29,7 +31,7 @@ export default function CheckoutClient({
         <ShippingForm
           cart={cart}
           onSaved={handleShippingSaved}
-          onChanged={() => setShippingSaved(false)}
+          onChanged={handleShippingChanged}
         />
       </div>
 
