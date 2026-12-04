@@ -1,15 +1,18 @@
 import PaymentButton from "@/components/checkout/PaymentButton";
+import type { AddressValues } from "@/components/customer/address-types";
 
 type Props = {
   cart: any;
   shippingSaved: boolean;
   shippingCost: number | null;
+  savedContact: Pick<AddressValues, "fullName" | "email" | "phone"> | null;
 };
 
 export default function OrderSummary({
   cart,
   shippingSaved,
   shippingCost,
+  savedContact,
 }: Props) {
   const subtotal =
     cart?.items?.reduce(
@@ -152,9 +155,9 @@ export default function OrderSummary({
       <PaymentButton
         shippingSaved={shippingSaved}
         shippingCost={currentShippingCost}
-        phone={cart?.phone ?? ""}
-        email={cart?.email ?? ""}
-        name={cart?.fullName ?? ""}
+        phone={savedContact?.phone ?? cart?.phone ?? ""}
+        email={savedContact?.email ?? cart?.email ?? ""}
+        name={savedContact?.fullName ?? cart?.fullName ?? ""}
       />
     </div>
   );

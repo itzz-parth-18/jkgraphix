@@ -21,6 +21,7 @@ type Props = {
   hasSizeVariants: boolean;
   sizeVariants: Variant[];
   customizationMode: "QUICK" | "FULL" | "NONE";
+  requiresCustomization?: boolean;
 };
 
 const formatExactPrice = (amount: number) =>
@@ -37,6 +38,7 @@ export default function ProductCardActions({
   hasSizeVariants,
   sizeVariants,
   customizationMode,
+  requiresCustomization = false,
 }: Props) {
   const router = useRouter();
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
@@ -44,9 +46,7 @@ export default function ProductCardActions({
   const [added, setAdded] = useState(false);
   const [addError, setAddError] = useState("");
 
-  // For QUICK and FULL modes, always require product detail
-  // For NONE mode (ready-to-sell), allow direct Add to Cart if no variants or variant selected
-  const forcesProductDetail = customizationMode !== "NONE";
+  const forcesProductDetail = customizationMode !== "NONE" || requiresCustomization;
 
   const selectedPrice = hasSizeVariants
     ? selectedVariant?.price ?? null
@@ -58,7 +58,6 @@ export default function ProductCardActions({
   ) => {
     event.preventDefault();
 
-    // QUICK and FULL modes always require product detail page
     if (forcesProductDetail) {
       const selectedVariantQuery = selectedVariant
         ? `?variantId=${encodeURIComponent(selectedVariant.id)}`
@@ -214,7 +213,7 @@ export default function ProductCardActions({
           : added
             ? "Added to Cart"
             : forcesProductDetail
-              ? customizationMode === "QUICK"
+              ? customizationMode !== "FULL"
                 ? `Customize to Add${
                     selectedVariant
                       ? ` · ${formatExactPrice(selectedVariant.price)}`

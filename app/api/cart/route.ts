@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getCart } from "@/lib/cart";
 import { customizationForMode, validateCustomizations } from "@/lib/product-customization";
+import { lockCartVariantProducts } from "@/lib/cart-variant-lock";
 
 export async function GET() {
   try {
@@ -44,6 +45,7 @@ export async function POST(request: NextRequest) {
       { status: 401 }
     );
   }
+  const email = session.user.email;
 
   try {
     const body = await request.json();
@@ -75,12 +77,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    return await prisma.$transaction(async (tx) => {
+    await lockCartVariantProducts(tx, [productId]);
+
     /*
      * IMPORTANT:
      * Fetch the product from DB before accepting customization data.
      * This prevents client-side validation from being the only protection.
      */
-    const product = await prisma.product.findUnique({
+    const product = await tx.product.findUnique({
       where: {
         id: productId,
       },
@@ -163,9 +168,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const user = await prisma.user.findUnique({
+    const user = await tx.user.findUnique({
       where: {
-        email: session.user.email,
+        email,
       },
       include: {
         cart: true,
@@ -182,14 +187,14 @@ export async function POST(request: NextRequest) {
     let cart = user.cart;
 
     if (!cart) {
-      cart = await prisma.cart.create({
+      cart = await tx.cart.create({
         data: {
           userId: user.id,
         },
       });
     }
 
-    const existingItems = await prisma.cartItem.findMany({
+    const existingItems = await tx.cartItem.findMany({
       where: {
         cartId: cart.id,
         productId,
@@ -205,7 +210,7 @@ export async function POST(request: NextRequest) {
     );
 
     if (matchingItem) {
-      const updatedItem = await prisma.cartItem.update({
+      const updatedItem = await tx.cartItem.update({
         where: {
           id: matchingItem.id,
         },
@@ -218,7 +223,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(updatedItem);
     }
 
-    const cartItem = await prisma.cartItem.create({
+    const cartItem = await tx.cartItem.create({
       data: {
         cartId: cart.id,
         productId,
@@ -229,6 +234,7 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(cartItem);
+    });
   } catch (error) {
     console.error("POST /api/cart ERROR:");
     console.error(error);

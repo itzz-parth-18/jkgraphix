@@ -25,6 +25,7 @@ export type CartItem = {
   image: string;
   customizations?: Record<string, unknown>;
   selectedSize?: string | null;
+  variantIssue?: string | null;
 };
 
 interface CartDrawerProps {
@@ -38,6 +39,9 @@ interface CartDrawerProps {
   ) => Promise<void> | void;
   isAddingItem?: boolean;
   savingItemIds?: ReadonlySet<string>;
+  isRefreshing?: boolean;
+  cartLoadError?: string;
+  onRetryCart: () => void;
 }
 
 const FALLBACK_IMAGE =
@@ -117,6 +121,9 @@ export default function CartDrawer({
   onUpdateQuantity,
   isAddingItem = false,
   savingItemIds,
+  isRefreshing = false,
+  cartLoadError = "",
+  onRetryCart,
 }: CartDrawerProps) {
   const [isMounted, setIsMounted] = useState(isOpen);
   const [isVisible, setIsVisible] = useState(false);
@@ -245,9 +252,11 @@ export default function CartDrawer({
     (subtotal / FREE_SHIPPING_THRESHOLD) * 100
   );
   const hasPendingQuantityUpdates = (savingItemIds?.size ?? 0) > 0;
+  const hasUnavailableItems = items.some((item) => Boolean(item.variantIssue));
+  const checkoutBlocked = hasPendingQuantityUpdates || hasUnavailableItems || isRefreshing || isAddingItem || Boolean(cartLoadError);
 
   const handleProceedToCheckout = () => {
-    if (items.length === 0 || hasPendingQuantityUpdates) return;
+    if (items.length === 0 || checkoutBlocked) return;
 
     window.location.href = "/checkout";
   };
@@ -355,6 +364,20 @@ export default function CartDrawer({
                 It’ll be ready in your cart in just a moment.
               </p>
             </div>
+          ) : items.length === 0 && cartLoadError ? (
+            <div className="flex min-h-full flex-col items-center justify-center px-4 py-12 text-center">
+              <p role="alert" className="max-w-xs text-sm text-red-700">{cartLoadError}</p>
+              <button
+                type="button"
+                onClick={onRetryCart}
+                disabled={isRefreshing}
+                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-[#2C221E] px-6 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {isRefreshing ? "Refreshing cart..." : "Retry"}
+              </button>
+            </div>
+          ) : items.length === 0 && isRefreshing ? (
+            <p role="status" className="py-12 text-center text-sm text-[#786C66]">Refreshing cart...</p>
           ) : items.length === 0 ? (
             <div className="flex min-h-full flex-col items-center justify-center px-4 py-12 text-center">
               <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full border border-[#EAE2DA] bg-white text-[#A8785E] shadow-[0_8px_24px_rgba(46,34,25,0.06)]">
@@ -491,6 +514,11 @@ export default function CartDrawer({
                             </span>
                           </p>
                         )}
+                        {item.variantIssue && (
+                          <p role="status" className="mt-2 text-xs font-medium text-red-700">
+                            {item.variantIssue} Remove this item to continue.
+                          </p>
+                        )}
 
                         {customizationDetails.length > 0 && (
                           <dl className="mt-2 space-y-1">
@@ -528,7 +556,7 @@ export default function CartDrawer({
                                 type="button"
                                 disabled={
                                   item.quantity <= 1 ||
-                                  !onUpdateQuantity
+                                  !onUpdateQuantity || Boolean(item.variantIssue)
                                 }
                                 onClick={() => handleDecrease(item)}
                                 aria-label={`Decrease ${item.name} quantity`}
@@ -544,7 +572,7 @@ export default function CartDrawer({
                               </span>
                               <button
                                 type="button"
-                                disabled={!onUpdateQuantity}
+                                disabled={!onUpdateQuantity || Boolean(item.variantIssue)}
                                 onClick={() => handleIncrease(item)}
                                 aria-label={`Increase ${item.name} quantity`}
                                 className="flex h-9 w-9 items-center justify-center rounded-full text-[#62564E] transition-colors hover:bg-[#F3E9E1] hover:text-[#241C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A8785E] disabled:cursor-not-allowed disabled:opacity-35"
@@ -610,20 +638,29 @@ export default function CartDrawer({
               )}
             </div>
 
+            {hasUnavailableItems && <p role="alert" className="mt-3 text-xs text-red-700">Remove unavailable items before checkout.</p>}
+            {cartLoadError && (
+              <div className="mt-3">
+                <p role="alert" className="text-xs text-red-700">{cartLoadError}</p>
+                <button type="button" onClick={onRetryCart} disabled={isRefreshing} className="mt-2 min-h-11 text-sm font-semibold text-[#62564E] underline disabled:opacity-50">
+                  {isRefreshing ? "Refreshing cart..." : "Retry"}
+                </button>
+              </div>
+            )}
             <button
               type="button"
-              disabled={hasPendingQuantityUpdates}
+              disabled={checkoutBlocked}
               onClick={handleProceedToCheckout}
               className={`mt-4 flex min-h-12 w-[calc(100%-5.25rem)] items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8785E] focus-visible:ring-offset-2 motion-reduce:transform-none ${
-                hasPendingQuantityUpdates
+                checkoutBlocked
                   ? "cursor-not-allowed bg-[#A9A19B] text-white"
                   : "cursor-pointer bg-[#2C221E] text-[#FDFBF7] shadow-[0_8px_20px_rgba(44,34,30,0.16)] hover:-translate-y-0.5 hover:bg-[#1E1714] active:scale-[0.99]"
               }`}
             >
-              {hasPendingQuantityUpdates
+              {hasPendingQuantityUpdates || isRefreshing || isAddingItem
                 ? "Updating Cart..."
                 : "Proceed to Checkout"}
-              {!hasPendingQuantityUpdates && (
+              {!checkoutBlocked && (
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               )}
             </button>

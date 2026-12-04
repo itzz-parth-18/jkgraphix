@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect, notFound } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import OrderTimeline from "@/components/orders/OrderTimeline";
 
 type Props = {
@@ -48,16 +49,18 @@ export default async function OrderDetailsPage({
     const isDeletedByAdmin = Boolean(order.adminDeletedAt);
 
   return (
-    <main className="min-h-screen bg-[#F9F6F2]">
-      <div className="mx-auto max-w-5xl px-6 py-12">
+    <div>
+      <div>
 
-        <h1 className="text-4xl font-serif font-bold text-[#1F1816]">
+        <Link href="/customer/orders" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#805C4E] hover:text-[#1F1816]">&larr; My orders</Link>
+        <h1 className="mt-2 text-3xl font-serif font-semibold text-[#1F1816]">
           Order Details
         </h1>
+        <p className="mt-2 text-sm text-[#6E625C]">Placed {order.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</p>
 
         {/* Order Summary */}
         <div
-          className={`mt-8 rounded-2xl border p-8 shadow-sm ${
+          className={`mt-7 rounded-2xl border p-5 sm:p-8 ${
             isDeletedByAdmin
               ? "border-[#E8DDD7] bg-[#F5F1EE]"
               : "border-[#EFE8E2] bg-white"
@@ -152,7 +155,7 @@ export default async function OrderDetailsPage({
 
         {/* Products & Customization */}
         <div
-          className={`mt-8 rounded-2xl border p-8 shadow-sm ${
+          className={`mt-5 rounded-2xl border p-5 sm:p-8 ${
             isDeletedByAdmin
               ? "border-[#E8DDD7] bg-[#F5F1EE]"
               : "border-[#EFE8E2] bg-white"
@@ -309,7 +312,24 @@ export default async function OrderDetailsPage({
           </div>
         </div>
 
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          <section className="min-w-0 rounded-2xl border border-[#EFE8E2] bg-white p-5 sm:p-8">
+            <h2 className="font-serif text-xl font-semibold text-[#1F1816]">Shipping information</h2>
+            <p className="mt-4 text-sm font-semibold text-[#1F1816]">{order.customerName}</p>
+            <p className="mt-2 whitespace-pre-line break-words text-sm leading-6 text-[#6E625C]">{order.shippingAddress}</p>
+            {order.customerPhone && <p className="mt-2 break-all text-sm text-[#6E625C]">{order.customerPhone}</p>}
+          </section>
+          <section className="rounded-2xl border border-[#EFE8E2] bg-white p-5 sm:p-8">
+            <h2 className="font-serif text-xl font-semibold text-[#1F1816]">Payment summary</h2>
+            <dl className="mt-4 space-y-3 text-sm">
+              <div className="flex justify-between gap-4"><dt className="text-[#6E625C]">Payment status</dt><dd className="font-medium text-[#1F1816]">{order.paymentStatus}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-[#6E625C]">Subtotal</dt><dd className="font-medium text-[#1F1816]">₹{Number(order.subtotal).toFixed(2)}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-[#6E625C]">Shipping</dt><dd className="font-medium text-[#1F1816]">₹{Number(order.shippingCost).toFixed(2)}</dd></div>
+              <div className="flex justify-between gap-4 border-t border-[#EFE8E2] pt-3 font-semibold text-[#1F1816]"><dt>Total</dt><dd>₹{Number(order.totalAmount).toFixed(2)}</dd></div>
+            </dl>
+          </section>
+        </div>
       </div>
-    </main>
+    </div>
   );
 }

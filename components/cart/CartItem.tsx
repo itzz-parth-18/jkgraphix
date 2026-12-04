@@ -103,6 +103,11 @@ export default function CartItem({
                   Size: {item.productSizeVariant.size}
                 </span>
               )}
+              {item.variantIssue && (
+                <p role="status" className="mt-2 text-xs font-medium text-red-700">
+                  {item.variantIssue} Remove this item to continue.
+                </p>
+              )}
             </div>
 
             <button
@@ -157,6 +162,7 @@ export default function CartItem({
                 quantity={item.quantity}
                 onIncrease={onIncrease}
                 onDecrease={onDecrease}
+                disabled={Boolean(item.variantIssue)}
               />
             </div>
 

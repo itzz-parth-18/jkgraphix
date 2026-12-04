@@ -46,6 +46,7 @@ export default function CartPage() {
   // Blazing Fast Optimistic Update with Debounced Background Sync
   function updateQuantity(itemId: string, newQuantity: number) {
     if (newQuantity < 1) return;
+    if (cart?.items.find((item) => item.id === itemId)?.variantIssue) return;
     const updatedItemCount = (cart?.items ?? []).reduce(
       (total, item) =>
         total + (item.id === itemId ? newQuantity : item.quantity),
@@ -124,6 +125,7 @@ export default function CartPage() {
   }
 
   const items = cart?.items ?? [];
+  const hasUnavailableItems = items.some((item) => Boolean(item.variantIssue));
 
   const itemCount = items.reduce(
     (sum, item) => sum + item.quantity,
@@ -291,6 +293,7 @@ export default function CartPage() {
               itemCount={itemCount}
               total={total}
               isAuthenticated={status === "authenticated"}
+              hasUnavailableItems={hasUnavailableItems}
             />
           </aside>
         </div>

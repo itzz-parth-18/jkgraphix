@@ -8,6 +8,7 @@ import {
   getMaximumActiveVariantDiscount,
 } from "@/lib/product-variant-pricing";
 import ProductCardActions from "@/components/shop/ProductCardActions";
+import WishlistButton from "@/components/customer/WishlistButton";
 
 const FALLBACK_IMAGE_URL =
   "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=900&auto=format&fit=crop";
@@ -167,6 +168,7 @@ export default async function FeaturedProducts() {
                   key={product.id}
                   className="group relative flex self-stretch w-[calc((100%-0.75rem)/2)] shrink-0 snap-start flex-col overflow-hidden rounded-[1.35rem] border border-[#E6DDD4] bg-[#FFFEFC] shadow-[0_5px_18px_rgba(46,34,25,0.05)] transition duration-500 hover:-translate-y-1 hover:shadow-[0_18px_35px_rgba(46,34,25,0.12)] sm:w-[calc((100%-1rem)/2)] md:w-[calc((100%-3.75rem)/4)]"
                 >
+                  <div className="absolute right-3 top-3 z-30"><WishlistButton productId={product.id} productName={product.name} /></div>
                   <Link
                     href={`/shop/${product.slug}`}
                     aria-label={`View ${product.name}`}

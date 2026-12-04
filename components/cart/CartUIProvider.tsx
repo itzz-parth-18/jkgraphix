@@ -38,6 +38,7 @@ type CartResponseItem = {
   basePrice?: number | string | null;
   variantPrice?: number | string | null;
   selectedSize?: string | null;
+  variantIssue?: string | null;
   customizations?: Record<string, unknown> | null;
   productSizeVariant?: {
     price?: number | string | null;
@@ -79,6 +80,7 @@ function getDrawerItems(payload: unknown): CartItem[] {
     image: item.image || item.imageUrl || item.product?.imageUrl || "",
     selectedSize:
       item.productSizeVariant?.size || item.selectedSize || null,
+    variantIssue: item.variantIssue,
     customizations: item.customizations || {},
   }));
 }
@@ -124,6 +126,8 @@ export default function CartUIProvider({
   const [items, setItems] = useState<CartItem[]>([]);
   const [itemCount, setItemCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(true);
+  const [cartLoadError, setCartLoadError] = useState("");
   const latestRequest = useRef(0);
   const pendingQuantityUpdates = useRef(
     new Map<string, { quantity: number }>()
@@ -143,6 +147,7 @@ export default function CartUIProvider({
       if (response.status === 401) {
         setItems([]);
         setItemCount(0);
+        setCartLoadError("");
         return;
       }
 
@@ -161,10 +166,14 @@ export default function CartUIProvider({
       });
       setItems(nextItems);
       setItemCount(countItems(nextItems));
+      setCartLoadError("");
     } catch (error) {
       if (requestId === latestRequest.current) {
         console.error("Failed to refresh shared cart state.", error);
+        setCartLoadError("Unable to refresh your cart. Please try again.");
       }
+    } finally {
+      if (requestId === latestRequest.current) setIsRefreshing(false);
     }
   }, []);
 
@@ -177,6 +186,7 @@ export default function CartUIProvider({
 
       if (detail.refresh === false) {
         latestRequest.current += 1;
+        setIsRefreshing(false);
       }
 
       if (detail.addedItem) {
@@ -204,6 +214,7 @@ export default function CartUIProvider({
       if (detail.openDrawer) setIsOpen(true);
 
       if (detail.refresh !== false) {
+        setIsRefreshing(true);
         void refreshCart();
       }
     };
@@ -245,6 +256,7 @@ export default function CartUIProvider({
         },
         async (error) => {
           console.error("Failed to update shared cart quantity.", error);
+          setIsRefreshing(true);
           await refreshCart();
         },
         () =>
@@ -275,9 +287,11 @@ export default function CartUIProvider({
           throw new Error(`Cart removal failed with status ${response.status}.`);
         }
 
+        setIsRefreshing(true);
         await refreshCart();
       } catch (error) {
         console.error("Failed to remove shared cart item.", error);
+        setIsRefreshing(true);
         await refreshCart();
       }
     },
@@ -296,6 +310,12 @@ export default function CartUIProvider({
         onRemoveItem={(id) => void handleRemoveItem(id)}
         onUpdateQuantity={handleUpdateQuantity}
         savingItemIds={savingItemIds}
+        isRefreshing={isRefreshing}
+        cartLoadError={cartLoadError}
+        onRetryCart={() => {
+          setIsRefreshing(true);
+          void refreshCart();
+        }}
       />
     </CartContext.Provider>
   );

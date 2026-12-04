@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ShippingForm from "./ShippingForm";
 import OrderSummary from "./OrderSummary";
+import type { AddressValues } from "@/components/customer/address-types";
 
 type Props = {
   cart: any;
@@ -13,9 +14,11 @@ export default function CheckoutClient({
 }: Props) {
   const [shippingSaved, setShippingSaved] = useState(false);
   const [shippingCost, setShippingCost] = useState<number | null>(null);
+  const [savedContact, setSavedContact] = useState<Pick<AddressValues, "fullName" | "email" | "phone"> | null>(null);
 
-  function handleShippingSaved(cost: number) {
+  function handleShippingSaved(cost: number, contact: AddressValues) {
     setShippingCost(cost);
+    setSavedContact(contact);
     setShippingSaved(true);
   }
 
@@ -26,6 +29,7 @@ export default function CheckoutClient({
         <ShippingForm
           cart={cart}
           onSaved={handleShippingSaved}
+          onChanged={() => setShippingSaved(false)}
         />
       </div>
 
@@ -35,6 +39,7 @@ export default function CheckoutClient({
           cart={cart}
           shippingSaved={shippingSaved}
           shippingCost={shippingCost}
+          savedContact={savedContact}
         />
       </div>
     </div>
