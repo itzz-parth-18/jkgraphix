@@ -45,7 +45,9 @@ export default function HomepageCarousel({
         (direction === "next" ? 1 : -1) *
         distance *
         cardsToScroll,
-      behavior: "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
     });
   }
 
@@ -108,7 +110,7 @@ export default function HomepageCarousel({
 
       <div
         ref={trackRef}
-        className="flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4 md:gap-5"
+        className="flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden motion-reduce:scroll-auto sm:gap-4 md:gap-5"
       >
         {children}
       </div>

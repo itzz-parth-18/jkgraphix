@@ -2,21 +2,23 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useSession } from "next-auth/react";
+import Link from "next/link";
+import { ClipboardCheck, ShieldCheck, Truck } from "lucide-react";
 
 import CartList from "@/components/cart/CartList";
 import CartSummary from "@/components/cart/CartSummary";
 import EmptyCart from "@/components/cart/EmptyCart";
+import CartRecommendations from "@/components/cart/CartRecommendations";
 import { notifyCartChanged } from "@/components/cart/CartUIProvider";
-
-type Cart = {
-  id: string;
-  items: any[];
-};
+import {
+  getCartItemUnitPrice,
+  type CartPageData,
+} from "@/components/cart/cart-types";
 
 export default function CartPage() {
   const { status } = useSession();
 
-  const [cart, setCart] = useState<Cart | null>(null);
+  const [cart, setCart] = useState<CartPageData | null>(null);
   const [loading, setLoading] = useState(true);
   
   // Ref to hold pending debounce timers for fast quantity updates
@@ -34,7 +36,7 @@ export default function CartPage() {
         setCart(null);
         return;
       }
-      const data = await res.json();
+      const data: CartPageData = await res.json();
       setCart(data);
     } finally {
       setLoading(false);
@@ -127,60 +129,175 @@ export default function CartPage() {
     (sum, item) => sum + item.quantity,
     0
   );
+  const cartKey = items
+    .map((item) => item.product?.id ?? "")
+    .join(",");
 
   const total = items.reduce(
     (sum, item) =>
       sum +
-      Number(item.productSizeVariant?.price ?? item.product?.basePrice ?? item.price ?? 0) * item.quantity,
+      getCartItemUnitPrice(item) * item.quantity,
     0
   );
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16">
-        <p className="text-center text-[#6E625C]">
-          Loading your cart...
-        </p>
-      </div>
+      <main
+        aria-busy="true"
+        aria-label="Loading your cart"
+        className="min-h-[65vh] bg-[#F7F4EF]"
+      >
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="mb-10 space-y-3">
+            <div className="h-3 w-24 animate-pulse rounded bg-[#E8E0D8] motion-reduce:animate-none" />
+            <div className="h-10 w-56 animate-pulse rounded bg-[#E8E0D8] motion-reduce:animate-none" />
+            <div className="h-4 w-72 max-w-full animate-pulse rounded bg-[#E8E0D8] motion-reduce:animate-none" />
+          </div>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="h-48 animate-pulse rounded-3xl border border-[#E8E1DA] bg-white motion-reduce:animate-none" />
+            <div className="h-80 animate-pulse rounded-3xl border border-[#E8E1DA] bg-white motion-reduce:animate-none" />
+          </div>
+        </div>
+      </main>
     );
   }
 
   if (!cart || items.length === 0) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16">
-        <EmptyCart />
-      </div>
+      <main className="min-h-[65vh] bg-[#F7F4EF] px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mx-auto max-w-7xl">
+          <EmptyCart />
+        </div>
+      </main>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10">
-      <h1 className="mb-8 text-3xl font-serif font-semibold text-[#1F1816]">
-        Shopping Cart
-      </h1>
+    <main className="min-h-[65vh] bg-[#F7F4EF]">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-6 flex items-center gap-2 text-xs font-medium text-[#93867C]"
+        >
+          <Link className="transition-colors hover:text-[#352A25]" href="/">
+            Home
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-[#51453E]">Your cart</span>
+        </nav>
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <CartList
-            items={items}
-            onIncrease={(id, quantity) =>
-              updateQuantity(id, quantity + 1)
-            }
-            onDecrease={(id, quantity) =>
-              updateQuantity(id, Math.max(1, quantity - 1))
-            }
-            onRemove={removeItem}
-          />
+        <header className="mb-8 flex flex-col justify-between gap-5 border-b border-[#E5DDD5] pb-7 sm:mb-10 sm:flex-row sm:items-end">
+          <div>
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A8785E]">
+              Your selection
+            </p>
+            <h1 className="flex flex-wrap items-center gap-3 font-serif text-3xl font-semibold tracking-tight text-[#241C18] sm:text-4xl">
+              Your Cart
+              <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#EAE2DA] px-2 font-sans text-xs font-semibold tabular-nums text-[#5E5148]">
+                {itemCount}
+              </span>
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-[#786C66]">
+              Review your pieces and make everything just right.
+            </p>
+          </div>
+          <Link
+            href="/shop"
+            className="inline-flex min-h-11 w-fit items-center justify-center rounded-full border border-[#DCD2C9] bg-white/70 px-5 text-sm font-medium text-[#51453E] transition hover:border-[#B9A99C] hover:bg-white hover:text-[#241C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8785E] focus-visible:ring-offset-2"
+          >
+            Continue shopping
+          </Link>
+        </header>
+
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
+          <section
+            aria-label="Cart items"
+            className="min-w-0 lg:sticky lg:top-24"
+          >
+            <div className="mb-4 flex items-center justify-between px-1">
+              <h2 className="font-serif text-xl font-semibold text-[#2B211D]">
+                Your pieces
+              </h2>
+              <span className="text-xs font-medium text-[#83776F]">
+                {itemCount} {itemCount === 1 ? "item" : "items"}
+              </span>
+            </div>
+            <div
+              role="region"
+              aria-label="Cart items list"
+              tabIndex={0}
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8785E] lg:max-h-[max(12rem,calc(100vh-9.5rem))] lg:overflow-y-auto lg:rounded-3xl lg:[scrollbar-color:#B9A99C_#F7F4EF]"
+            >
+              <CartList
+                items={items}
+                onIncrease={(id, quantity) =>
+                  updateQuantity(id, quantity + 1)
+                }
+                onDecrease={(id, quantity) =>
+                  updateQuantity(id, Math.max(1, quantity - 1))
+                }
+                onRemove={removeItem}
+              />
+              {items.length === 1 && (
+                <section
+                  aria-labelledby="cart-details-heading"
+                  className="mt-4 hidden rounded-3xl border border-[#E8E1DA] bg-[#FDFBF7] p-6 lg:block"
+                >
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A8785E]">
+                    Good to know
+                  </p>
+                  <h2
+                    id="cart-details-heading"
+                    className="mt-1 font-serif text-xl font-semibold text-[#2B211D]"
+                  >
+                    Before your order
+                  </h2>
+                  <div className="mt-5 grid grid-cols-3 gap-5">
+                    <div>
+                      <ClipboardCheck aria-hidden="true" className="mb-3 h-5 w-5 text-[#A8785E]" />
+                      <h3 className="text-sm font-semibold text-[#382C25]">Check your details</h3>
+                      <p className="mt-1 text-xs leading-5 text-[#786C66]">
+                        Review your quantity, photos and text before checkout.
+                      </p>
+                    </div>
+                    <div>
+                      <Truck aria-hidden="true" className="mb-3 h-5 w-5 text-[#A8785E]" />
+                      <h3 className="text-sm font-semibold text-[#382C25]">Delivery transit</h3>
+                      <p className="mt-1 text-xs leading-5 text-[#786C66]">
+                        Estimated 5–7 working days after dispatch.
+                      </p>
+                      <Link href="/shipping" className="mt-2 inline-block text-xs font-semibold text-[#7C5744] underline underline-offset-4">
+                        Shipping policy
+                      </Link>
+                    </div>
+                    <div>
+                      <ShieldCheck aria-hidden="true" className="mb-3 h-5 w-5 text-[#A8785E]" />
+                      <h3 className="text-sm font-semibold text-[#382C25]">Terms &amp; conditions</h3>
+                      <p className="mt-1 text-xs leading-5 text-[#786C66]">
+                        Read the terms for orders and custom products.
+                      </p>
+                      <Link href="/terms" className="mt-2 inline-block text-xs font-semibold text-[#7C5744] underline underline-offset-4">
+                        View terms
+                      </Link>
+                    </div>
+                  </div>
+                </section>
+              )}
+            </div>
+          </section>
+
+          <aside aria-label="Order summary" className="min-w-0">
+            <CartSummary
+              itemCount={itemCount}
+              total={total}
+              isAuthenticated={status === "authenticated"}
+            />
+          </aside>
         </div>
-
-        <div>
-          <CartSummary
-            itemCount={itemCount}
-            total={total}
-            isAuthenticated={status === "authenticated"}
-          />
+        <div className="mt-10 sm:mt-12">
+          <CartRecommendations cartKey={cartKey} />
         </div>
       </div>
-    </div>
+    </main>
   );
 }

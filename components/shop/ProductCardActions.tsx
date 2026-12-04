@@ -3,6 +3,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type MouseEvent } from "react";
+import type { CartItem } from "@/components/CartDrawer";
 import { notifyCartChanged } from "@/components/cart/CartUIProvider";
 
 type Variant = {
@@ -13,6 +14,8 @@ type Variant = {
 
 type Props = {
   productId: string;
+  name: string;
+  imageUrl?: string | null;
   slug: string;
   price: number | null;
   hasSizeVariants: boolean;
@@ -27,6 +30,8 @@ const formatExactPrice = (amount: number) =>
 
 export default function ProductCardActions({
   productId,
+  name,
+  imageUrl,
   slug,
   price,
   hasSizeVariants,
@@ -113,8 +118,34 @@ export default function ProductCardActions({
         return;
       }
 
+      let addedItem: CartItem | undefined;
+      try {
+        const savedItem: unknown = await response.json();
+        if (
+          savedItem &&
+          typeof savedItem === "object" &&
+          "id" in savedItem &&
+          typeof savedItem.id === "string" &&
+          "quantity" in savedItem &&
+          typeof savedItem.quantity === "number"
+        ) {
+          addedItem = {
+            id: savedItem.id,
+            productId,
+            name,
+            price: Number(selectedPrice ?? 0),
+            quantity: savedItem.quantity,
+            image: imageUrl ?? "",
+            selectedSize: selectedVariant?.size ?? null,
+            customizations: {},
+          };
+        }
+      } catch (error) {
+        console.error("Could not read the saved cart item.", error);
+      }
+
       setAdded(true);
-      notifyCartChanged({ countDelta: 1, openDrawer: true });
+      notifyCartChanged({ countDelta: 1, openDrawer: true, addedItem });
       window.setTimeout(() => setAdded(false), 1800);
     } catch (error) {
       console.error("Failed to add product to cart.", error);

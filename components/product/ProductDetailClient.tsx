@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { UploadButton } from "@uploadthing/react";
 import CustomizationEngine from "@/components/CustomizationEngine";
@@ -10,6 +10,7 @@ import CompletedOrdersCounter, {
 } from "@/components/shared/CompletedOrdersCounter";
 import ScrollReveal from "@/components/shared/ScrollReveal";
 import { summarizeBoxContents } from "@/lib/product-box-summary";
+import { enqueueLatestQuantityUpdate } from "@/lib/cart-quantity-queue";
 import {
   ShoppingBag,
   Sparkles,
@@ -143,6 +144,13 @@ export default function ProductDetailClient({
   const [quantity, setQuantity] = useState(1);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const pendingQuantityUpdates = useRef(
+    new Map<string, { quantity: number }>()
+  );
+  const [savingItemIds, setSavingItemIds] = useState<Set<string>>(
+    new Set()
+  );
 
   const [whatsappNumber, setWhatsappNumber] = useState("");
 
@@ -346,29 +354,37 @@ export default function ProductDetailClient({
           ? data
           : data.items || [];
 
-        const formattedItems = rawItems.map((item: any) => ({
-          id: item.id,
-          productId: item.productId || item.product?.id,
-          name:
-            item.name ||
-            item.product?.name ||
-            "Custom Item",
-          price: Number(
-            item.price ??
-              item.productSizeVariant?.price ??
-              item.basePrice ??
-              item.product?.basePrice ??
-              0
-          ),
-          quantity: Number(item.quantity ?? 1),
-          image:
-            item.image ||
-            item.imageUrl ||
-            item.product?.imageUrl ||
-            "",
-          selectedSize: item.productSizeVariant?.size || null,
-          customizations: item.customizations || {},
-        }));
+        const formattedItems = rawItems.map((item: any) => {
+          const cartItem: CartItem = {
+            id: item.id,
+            productId: item.productId || item.product?.id,
+            name:
+              item.name ||
+              item.product?.name ||
+              "Custom Item",
+            price: Number(
+              item.price ??
+                item.productSizeVariant?.price ??
+                item.basePrice ??
+                item.product?.basePrice ??
+                0
+            ),
+            quantity: Number(item.quantity ?? 1),
+            image:
+              item.image ||
+              item.imageUrl ||
+              item.product?.imageUrl ||
+              "",
+            selectedSize: item.productSizeVariant?.size || null,
+            customizations: item.customizations || {},
+          };
+          const pendingUpdate = pendingQuantityUpdates.current.get(
+            cartItem.id
+          );
+          return pendingUpdate
+            ? { ...cartItem, quantity: pendingUpdate.quantity }
+            : cartItem;
+        });
 
         setCartItems(formattedItems);
       }
@@ -377,13 +393,13 @@ export default function ProductDetailClient({
     }
   };
 
-  const handleUpdateQuantity = async (
+  const handleUpdateQuantity = (
     id: string,
     newQty: number
   ) => {
-    if (newQty < 1) return;
+    const currentItem = cartItems.find((item) => item.id === id);
+    if (!currentItem || newQty < 1) return;
 
-    // Optimistic UI update
     setCartItems((prev) =>
       prev.map((item) =>
         item.id === id
@@ -391,28 +407,44 @@ export default function ProductDetailClient({
           : item
       )
     );
+    setSavingItemIds((current) => new Set(current).add(id));
 
-    try {
-      const response = await fetch(`/api/cart/${id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          quantity: newQty,
-        }),
-      });
+    enqueueLatestQuantityUpdate(
+      pendingQuantityUpdates.current,
+      id,
+      newQty,
+      async (quantityToPersist) => {
+        const response = await fetch(`/api/cart/${id}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            quantity: quantityToPersist,
+          }),
+        });
 
-      if (!response.ok) {
-        throw new Error("Failed to update cart quantity");
-      }
-    } catch (error) {
-      console.error("Failed to update quantity", error);
-      await fetchCart();
-    }
+        if (!response.ok) {
+          throw new Error(
+            `Cart update failed with status ${response.status}.`
+          );
+        }
+      },
+      async (error) => {
+        console.error("Failed to update quantity", error);
+        await fetchCart();
+      },
+      () =>
+        setSavingItemIds((current) => {
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        })
+    );
   };
 
   const handleAddToCart = async () => {
+    if (isAddingToCart) return;
     if (product.hasSizeVariants && !selectedVariant) {
       alert("Please select an available size.");
       return;
@@ -437,6 +469,9 @@ export default function ProductDetailClient({
               ...(isCR ? { whatsappNumber: whatsappNumber.trim() } : {}),
             };
 
+      setIsAddingToCart(true);
+      setIsCartOpen(true);
+
       const res = await fetch("/api/cart", {
         method: "POST",
         headers: {
@@ -454,6 +489,7 @@ export default function ProductDetailClient({
        * Agar user logged-in nahi hai
        */
       if (res.status === 401) {
+        setIsCartOpen(false);
         localStorage.setItem(
           "pending_cart_item",
           JSON.stringify({
@@ -494,11 +530,45 @@ export default function ProductDetailClient({
         return;
       }
 
-      await fetchCart();
-      setIsCartOpen(true);
+      const savedItem: unknown = await res.json();
+      if (
+        !savedItem ||
+        typeof savedItem !== "object" ||
+        !("id" in savedItem) ||
+        typeof savedItem.id !== "string" ||
+        !("quantity" in savedItem) ||
+        typeof savedItem.quantity !== "number"
+      ) {
+        throw new Error("The cart returned an invalid saved item.");
+      }
+
+      const addedItem: CartItem = {
+        id: savedItem.id,
+        productId: product.id,
+        name: product.name || "Custom Item",
+        price: Number(selectedVariant?.price ?? product.basePrice ?? 0),
+        quantity: savedItem.quantity,
+        image: product.imageUrl || "",
+        selectedSize: selectedVariant?.size ?? null,
+        customizations: finalCustomizations,
+      };
+
+      setCartItems((current) => {
+        const alreadyInCart = current.some(
+          (item) => item.id === addedItem.id
+        );
+        return alreadyInCart
+          ? current.map((item) =>
+              item.id === addedItem.id ? addedItem : item
+            )
+          : [addedItem, ...current];
+      });
+      void fetchCart();
     } catch (error) {
       console.error(error);
       alert("Something went wrong.");
+    } finally {
+      setIsAddingToCart(false);
     }
   };
 
@@ -1284,13 +1354,18 @@ export default function ProductDetailClient({
               <button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={product.hasSizeVariants && !selectedVariant}
+                disabled={
+                  isAddingToCart ||
+                  (product.hasSizeVariants && !selectedVariant)
+                }
                 className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#2C221E] px-5 py-3.5 text-sm font-semibold whitespace-nowrap text-white shadow-[0_12px_24px_-12px_rgba(44,34,30,0.65)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#49372F] hover:shadow-[0_16px_30px_-14px_rgba(44,34,30,0.65)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 sm:flex-1"
               >
                 <ShoppingBag className="h-4 w-4 shrink-0" />
                 {selectedPrice == null
                   ? "Choose a size"
-                  : `Add to cart · ₹${(Number(selectedPrice) * quantity).toFixed(2)}`}
+                  : isAddingToCart
+                    ? "Adding to cart…"
+                    : `Add to cart · ₹${(Number(selectedPrice) * quantity).toFixed(2)}`}
               </button>
 
               {isCR && (
@@ -1534,6 +1609,8 @@ export default function ProductDetailClient({
           items={cartItems}
           onRemoveItem={handleRemoveItem}
           onUpdateQuantity={handleUpdateQuantity}
+          isAddingItem={isAddingToCart}
+          savingItemIds={savingItemIds}
         />
       </div>
     </>
