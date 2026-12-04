@@ -4,7 +4,7 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
-import { LayoutDashboard, ShoppingBag, Package, Settings, LogOut, Sparkles, Tags, Users, MessageSquare, Briefcase } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, Package, Settings, LogOut, Sparkles, Tags, Users, MessageSquare, Briefcase, Star } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -54,6 +54,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </Link>
           <Link href="/admin/customers" className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${pathname === "/admin/customers" ? "bg-rose text-white" : "hover:bg-white/10"}`}>
             <Users className="w-5 h-5" /> Customers
+          </Link>
+          <Link href="/admin/reviews" className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${pathname === "/admin/reviews" ? "bg-rose text-white" : "hover:bg-white/10"}`}>
+            <Star className="w-5 h-5" /> Reviews
           </Link>
 
           {/* INQUIRIES LINK FIXED */}

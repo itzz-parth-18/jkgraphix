@@ -24,6 +24,15 @@ customization. Product and category types remain separate classifications. Cart 
 validate against current product requirements; customers may need to remove and re-add an
 item if its requirements change. Existing order snapshots are not modified.
 
+## Product reviews
+
+Signed-in customers can rate any product once, with optional review text, then edit or
+delete their review from My Reviews. No purchase is required. Administrators can hide, unhide or delete reviews;
+hidden reviews remain visible to their author but are excluded from public lists and ratings.
+Customer-deleted reviews can be resubmitted. Admin deletion removes the rating and text and
+retains a marker that prevents that customer from reviewing the product again. Apply the
+review migrations as part of the normal deployment process before enabling this feature.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

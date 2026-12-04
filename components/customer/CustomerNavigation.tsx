@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, ShoppingBag, UserRound, Settings, MapPin, Heart } from "lucide-react";
+import { LayoutGrid, ShoppingBag, UserRound, Settings, MapPin, Heart, Star } from "lucide-react";
 
 const links = [
   { href: "/customer", label: "Overview", icon: LayoutGrid },
@@ -10,6 +10,7 @@ const links = [
   { href: "/customer/profile", label: "My Profile", icon: UserRound },
   { href: "/customer/addresses", label: "Addresses", icon: MapPin },
   { href: "/customer/wishlist", label: "Wishlist", icon: Heart },
+  { href: "/customer/reviews", label: "My Reviews", icon: Star },
   { href: "/customer/settings", label: "Settings", icon: Settings },
 ];
 
