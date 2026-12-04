@@ -138,7 +138,7 @@ export default function PaymentButton({
       >
         {shippingSaved
           ? "Proceed to Payment"
-          : "Save Shipping Information First"}
+          : "Select a Delivery Address"}
       </button>
       {paymentError && (
         <div role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">

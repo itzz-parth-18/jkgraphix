@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export const addressFields = ["fullName", "phone", "email", "addressLine1", "addressLine2", "city", "state", "pinCode", "country"] as const;
@@ -20,6 +21,16 @@ export function addressKey(address: AddressInput) {
   const fields = [address.addressLine1, address.addressLine2, address.city, address.state, address.pinCode, address.country];
   const normalized = fields.map((value) => value.trim().replace(/\s+/g, " ").toLowerCase()).filter(Boolean).join(",").replace(/\s*,\s*/g, ",");
   return createHash("sha256").update(normalized).digest("hex");
+}
+
+export async function isSavedCustomerAddress(userId: string, value: unknown, db: Pick<Prisma.TransactionClient, "savedAddress"> = prisma) {
+  const address = parseAddress(value);
+  if (!address) return false;
+  const saved = await db.savedAddress.findUnique({
+    where: { userId_addressKey: { userId, addressKey: addressKey(address) } },
+  });
+  const savedAddress = parseAddress(saved);
+  return savedAddress !== null && addressFields.every((field) => savedAddress[field] === address[field]);
 }
 
 export async function importOrderAddresses(userId: string) {

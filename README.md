@@ -24,6 +24,13 @@ customization. Product and category types remain separate classifications. Cart 
 validate against current product requirements; customers may need to remove and re-add an
 item if its requirements change. Existing order snapshots are not modified.
 
+## Checkout delivery addresses
+
+Checkout selects the default saved address, or the first available address if there is
+no default. New addresses must be saved before use. Payment creation verifies that the
+cart's delivery and contact details still match an address belonging to the customer;
+incomplete or changed addresses must be updated or selected again before payment.
+
 ## Product reviews
 
 Signed-in customers can rate any product once, with optional review text, then edit or
