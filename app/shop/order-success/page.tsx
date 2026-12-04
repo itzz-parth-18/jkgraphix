@@ -4,8 +4,10 @@ import React, { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, ShoppingBag, ArrowRight, Heart, PackageCheck } from "lucide-react";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 
 function OrderSuccessContent() {
+  const { STORE_NAME } = useStoreSettings();
   const searchParams = useSearchParams();
   const orderId = searchParams.get("order_id") || "LCM-84920";
   const paymentId = searchParams.get("payment_id") || "pay_P1o9Xz2mK8";
@@ -26,7 +28,7 @@ function OrderSuccessContent() {
             Thank You for Your Order!
           </h1>
           <p className="text-sm text-taupe max-w-md">
-            We’ve received your customized request. Our artisans at JK Graphix are preparing your keepsake with love and precision.
+            We’ve received your customized request. Our artisans at {STORE_NAME} are preparing your keepsake with love and precision.
           </p>
         </div>
 
@@ -88,7 +90,7 @@ function OrderSuccessContent() {
 
         {/* Brand Note */}
         <div className="pt-4 border-t border-taupe-border/40 flex items-center justify-center gap-1.5 text-xs text-taupe-light">
-          Crafted with care by JK Graphix <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
+          Crafted with care by {STORE_NAME} <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
         </div>
 
       </div>

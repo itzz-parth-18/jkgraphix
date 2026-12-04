@@ -6,6 +6,7 @@ import Image from "next/image";
 import { signIn } from "next-auth/react";
 import { FcGoogle } from "react-icons/fc";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 
 function LoginForm() {
   const router = useRouter();
@@ -108,13 +109,14 @@ router.refresh();
 }
 
 export default function CustomerLoginForm() {
+  const { STORE_NAME, LOGO_URL } = useStoreSettings();
   return (
     <div className="min-h-screen bg-cream flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center">
           <Image
-            src="/images/logo.jpeg"
-            alt="JK Graphix"
+            src={LOGO_URL}
+            alt={STORE_NAME}
             width={90}
             height={90}
             priority
@@ -127,7 +129,7 @@ export default function CustomerLoginForm() {
         </h2>
 
         <p className="mt-2 text-center text-sm text-taupe">
-          Sign in to your JK Graphix account
+          Sign in to your {STORE_NAME} account
         </p>
       </div>
 

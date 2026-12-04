@@ -2,9 +2,24 @@
 
 import { useState, useEffect } from "react";
 import {
-  Search, Filter, Eye, Trash2, User, Phone, Mail, FileText
+  Search, Filter, Eye, Trash2, User, Phone, Mail, FileText, MessageCircle
 } from "lucide-react";
 import { getAdminOrderList } from "@/lib/admin-order-list";
+import { whatsappLink } from "@/lib/whatsapp";
+
+function ConsultationWhatsApp({ number, productName }: { number: string; productName?: string }) {
+  const link = whatsappLink(number);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <p className="font-bold text-green-900 text-base">{productName ? `${productName}: ` : ""}{number}</p>
+      {link && (
+        <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open WhatsApp for ${number}`} className="inline-flex items-center gap-1 rounded-lg bg-green-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-green-800">
+          <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+        </a>
+      )}
+    </div>
+  );
+}
 
 export type OrderStatus =
   | "PENDING"
@@ -478,19 +493,14 @@ export default function AdminOrdersPage() {
             <div className="space-y-3 bg-[#F9F6F2]/50 p-4 rounded-xl border border-[#EFE8E2]">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-[#6E625C]">Consultation Details</h4>
               <div className="space-y-2 text-sm">
-                {/* NEW WHATSAPP FIELD */}
                 <div className="bg-green-50 border border-green-100 p-2.5 rounded-lg mb-3">
                   <span className="text-green-800 text-xs font-semibold uppercase tracking-wider">Provided WhatsApp Number:</span>
                   {selectedConsultation.consultationContacts?.length ? (
                     selectedConsultation.consultationContacts.map((contact, index) => (
-                      <p key={index} className="font-bold text-green-900 text-base">
-                        {contact.productName}: {contact.whatsappNumber}
-                      </p>
+                      <ConsultationWhatsApp key={index} productName={contact.productName} number={contact.whatsappNumber} />
                     ))
                   ) : (
-                    <p className="font-bold text-green-900 text-base">
-                      {selectedConsultation.whatsappNumber || selectedConsultation.phone || "Not provided"}
-                    </p>
+                    <ConsultationWhatsApp number={selectedConsultation.whatsappNumber || selectedConsultation.phone || "Not provided"} />
                   )}
                 </div>
                 

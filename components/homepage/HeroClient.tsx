@@ -4,57 +4,18 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Sparkles, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Sparkles, CheckCircle2, Star } from "lucide-react";
 import CustomizeModal from "./CustomizeModal";
-import CompletedOrdersCounter, {
-  COMPLETED_ORDERS_DISPLAY_COUNT,
-} from "@/components/shared/CompletedOrdersCounter";
+import CompletedOrdersCounter from "@/components/shared/CompletedOrdersCounter";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
+import type { HomepageContent } from "@/lib/homepage-content";
 
-type Props = {
-  productUrl: string;
-  productName: string;
-  productImage: string;
-  productPrice: string;
-  completedOrders: number;
-};
+type Photo = HomepageContent["photos"][number];
+type Props = Pick<HomepageContent, "photos" | "rating">;
 
-const photos = [
-  {
-    src: "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600",
-    alt: "Decorative wall art",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=600",
-    alt: "Framed artwork",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=600",
-    alt: "Beautiful home interior",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=600",
-    alt: "Colourful art print",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?w=600",
-    alt: "Modern wall artwork",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1503602642458-232111445657?w=600",
-    alt: "Minimal interior decor",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?w=600",
-    alt: "Creative lifestyle decor",
-  },
-  {
-    src: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600",
-    alt: "Art and creativity",
-  },
-];
-
-function PhotoRow({ reverse = false }: { reverse?: boolean }) {
-  const images = [...photos, ...photos];
+function PhotoRow({ photos, reverse = false }: { photos: Photo[]; reverse?: boolean }) {
+  const copies = Math.max(1, Math.ceil(6 / photos.length));
+  const images = Array.from({ length: copies * 2 }, () => photos).flat();
 
   return (
     <div className="overflow-hidden">
@@ -63,7 +24,8 @@ function PhotoRow({ reverse = false }: { reverse?: boolean }) {
       >
         {images.map((photo, index) => (
           <div
-            key={`${photo.alt}-${index}`}
+            key={`${photo.id}-${index}`}
+            aria-hidden={reverse || index >= photos.length}
             className="relative h-28 w-36 shrink-0 overflow-hidden rounded-xl sm:h-40 sm:w-52 sm:rounded-2xl lg:h-48 lg:w-64"
           >
             <Image
@@ -81,7 +43,8 @@ function PhotoRow({ reverse = false }: { reverse?: boolean }) {
   );
 }
 
-export default function HeroClient(_props: Props) {
+export default function HeroClient({ photos, rating }: Props) {
+  const { COMPLETED_ORDERS_COUNT } = useStoreSettings();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   return (
@@ -99,7 +62,7 @@ export default function HeroClient(_props: Props) {
 
           <div className="text-5xl font-extrabold leading-none tracking-tight text-[#211A16] sm:text-6xl lg:text-7xl">
             <CompletedOrdersCounter
-              count={COMPLETED_ORDERS_DISPLAY_COUNT}
+              count={Number(COMPLETED_ORDERS_COUNT)}
               startOnView={false}
             />
           </div>
@@ -111,13 +74,27 @@ export default function HeroClient(_props: Props) {
           <p className="mt-1 text-xs text-[#998A7B] sm:text-sm">
             Every order adds to our story.
           </p>
+          <a href="#customer-testimonials" aria-label={rating.average === null ? "No ratings yet" : `Overall rating ${rating.average.toFixed(1)} out of 5 from ${rating.total} ${rating.total === 1 ? "review" : "reviews"}`} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#E6D8C7] bg-white/80 px-3 py-1.5 text-sm font-semibold text-[#514438]">
+            <Star className="h-4 w-4 fill-[#E6AB42] text-[#E6AB42]" aria-hidden="true" />
+            {rating.average === null ? (
+              <span>No ratings yet</span>
+            ) : (
+              <>
+                <span>Overall</span>
+                <span>{rating.average.toFixed(1)}</span>
+                <span className="font-normal text-[#71665D]">({rating.total} {rating.total === 1 ? "review" : "reviews"})</span>
+              </>
+            )}
+          </a>
         </div>
 
         {/* Moving Photo Rows */}
-        <div className="space-y-3 sm:space-y-4">
-          <PhotoRow />
-          <PhotoRow reverse />
-        </div>
+        {photos.length > 0 && (
+          <div className="space-y-3 sm:space-y-4">
+            <PhotoRow photos={photos} />
+            <PhotoRow photos={photos} reverse />
+          </div>
+        )}
 
         {/* Hero Content */}
         <div className="relative z-10 mx-auto -mt-2 max-w-5xl px-5 pt-10 text-center sm:px-8 sm:pt-14 lg:pt-16">

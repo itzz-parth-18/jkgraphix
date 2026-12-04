@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 
 declare global {
   interface Window {
@@ -24,6 +25,7 @@ export default function PaymentButton({
   email,
   phone,
 }: Props) {
+  const { STORE_NAME } = useStoreSettings();
   const [paymentError, setPaymentError] = useState("");
 
   async function handlePayment() {
@@ -78,7 +80,7 @@ export default function PaymentButton({
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: order.amount,
         currency: order.currency,
-        name: "JK Graphix",
+        name: STORE_NAME,
         description: "Order Payment",
         order_id: order.id,
 

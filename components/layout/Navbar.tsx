@@ -5,9 +5,11 @@ import { auth, signOut } from "@/lib/auth";
 import CartSync from "@/components/CartSync";
 import HomeLink from "@/components/layout/HomeLink";
 import { CartCountBadge } from "@/components/cart/CartUIProvider";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
 export default async function Navbar() {
   const session = await auth();
+  const { STORE_NAME, LOGO_URL } = await getStoreSettings();
 
   return (
     <nav className="sticky top-0 z-40 border-b border-[#EFE8E2] bg-[#F9F6F2]/95 px-4 py-3 backdrop-blur-md sm:px-6 sm:py-4">
@@ -21,15 +23,15 @@ export default async function Navbar() {
           className="flex min-w-0 shrink-0 items-center gap-2 font-serif text-lg font-bold tracking-tight text-[#1F1816] sm:gap-3 sm:text-xl"
         >
           <Image
-            src="/images/logo.jpeg"
-            alt="JK Graphix"
+            src={LOGO_URL}
+            alt={STORE_NAME}
             width={36}
             height={36}
             className="h-9 w-9 shrink-0 rounded-md"
             priority
           />
 
-          <span className="leading-none">JK Graphix</span>
+          <span className="leading-none">{STORE_NAME}</span>
         </Link>
 
         {/* ================= DESKTOP NAV ================= */}

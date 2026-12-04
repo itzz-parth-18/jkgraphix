@@ -1,17 +1,15 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, Briefcase } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
-export const metadata: Metadata = {
-  title: "Our Portfolio & Showcase",
-  description: "Explore our past custom printing, design, and gifting projects crafted with precision by JK Graphix.",
-  openGraph: {
-    title: "Our Portfolio & Showcase | JK Graphix",
-    description: "Explore our past custom printing, design, and gifting projects crafted with precision by JK Graphix.",
-    url: "/portfolio",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { STORE_NAME } = await getStoreSettings();
+  const description = `Explore our past custom printing, design, and gifting projects crafted with precision by ${STORE_NAME}.`;
+  return { title: "Our Portfolio & Showcase", description, openGraph: { title: `Our Portfolio & Showcase | ${STORE_NAME}`, description, url: "/portfolio" } };
+}
 
 interface PortfolioItem {
   id: string;
@@ -28,6 +26,7 @@ export default async function PortfolioPage({
 }: {
   searchParams: Promise<{ category?: string }>;
 }) {
+  const { STORE_NAME, LOGO_URL } = await getStoreSettings();
   const resolvedSearchParams = await searchParams;
   const selectedCategory = resolvedSearchParams.category || "All";
 
@@ -51,8 +50,8 @@ export default async function PortfolioPage({
       <nav className="sticky top-0 z-40 bg-[#F9F6F2]/90 backdrop-blur-md border-b border-[#EFE8E2] px-6 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <Link href="/" className="font-serif text-xl font-bold tracking-tight text-[#1F1816] flex items-center gap-3">
-            <div className="h-8 w-8 rounded-lg bg-[#1F1816] text-[#F9F6F2] flex items-center justify-center font-serif font-bold text-xs">JK</div>
-            <span>JK Graphix</span>
+            <Image src={LOGO_URL} alt="" width={32} height={32} className="h-8 w-8 rounded-lg object-contain" />
+            <span>{STORE_NAME}</span>
           </Link>
           <Link href="/" className="text-xs font-semibold text-[#2C2320] hover:text-[#C89A84] flex items-center gap-1 transition-colors">
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Home

@@ -1,25 +1,24 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, Clock, AlertTriangle, Truck, CheckCircle2, Info, Mail } from "lucide-react";
 import type { Metadata } from "next";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
-export const metadata: Metadata = {
-  title: "Shipping & Delivery Policy",
-  description: "Learn about JK Graphix shipping methods, dispatch timelines, and delivery policies across India.",
-  openGraph: {
-    title: "Shipping & Delivery Policy | JK Graphix",
-    description: "Learn about JK Graphix shipping methods, dispatch timelines, and delivery policies across India.",
-    url: "/shipping",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { STORE_NAME } = await getStoreSettings();
+  const description = `Learn about ${STORE_NAME} shipping methods, dispatch timelines, and delivery policies across India.`;
+  return { title: "Shipping & Delivery Policy", description, openGraph: { title: `Shipping & Delivery Policy | ${STORE_NAME}`, description, url: "/shipping" } };
+}
 
-export default function ShippingPage() {
+export default async function ShippingPage() {
+  const { STORE_NAME, LOGO_URL, SUPPORT_EMAIL } = await getStoreSettings();
   return (
     <div className="min-h-screen bg-[#F9F6F2] text-[#2C2320] flex flex-col">
       <nav className="sticky top-0 z-40 bg-[#F9F6F2]/90 backdrop-blur-md border-b border-[#EFE8E2] px-6 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <Link href="/" className="font-serif text-xl font-bold tracking-tight text-[#1F1816] flex items-center gap-3">
-            <div className="h-8 w-8 rounded-lg bg-[#1F1816] text-[#F9F6F2] flex items-center justify-center font-serif font-bold text-xs">JK</div>
-            <span>JK Graphix</span>
+            <Image src={LOGO_URL} alt="" width={32} height={32} className="h-8 w-8 rounded-lg object-contain" />
+            <span>{STORE_NAME}</span>
           </Link>
           <Link href="/" className="text-xs font-semibold text-[#2C2320] hover:text-[#C89A84] flex items-center gap-1">
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Home
@@ -35,7 +34,7 @@ export default function ShippingPage() {
             <Truck className="w-8 h-8 text-[#C89A84]" /> Shipping & Delivery Policy
           </h1>
           <p className="text-[#6E625C] text-lg leading-relaxed">
-            At JK Graphix, every personalized gift is made specially for you after your order is placed. Since every product is custom-made, production requires dedicated time before dispatch. 
+            At {STORE_NAME}, every personalized gift is made specially for you after your order is placed. Since every product is custom-made, production requires dedicated time before dispatch.
             <br className="hidden md:block" />
             <span className="text-sm italic mt-2 block">Note: Working days exclude Sundays and public holidays.</span>
           </p>
@@ -147,8 +146,8 @@ export default function ShippingPage() {
         <section className="bg-white p-8 rounded-3xl border border-[#EFE8E2] shadow-sm flex flex-col items-center text-center space-y-4">
           <h2 className="font-serif text-2xl font-bold text-[#1F1816]">Need Help?</h2>
           <p className="text-[#6E625C]">If you have any questions regarding your shipping or tracking, our artisan support team is happy to assist.</p>
-          <a href="mailto:support.jkgraphix@gmail.com" className="mt-2 inline-flex items-center gap-2 bg-[#1F1816] text-white px-6 py-3 rounded-xl hover:bg-[#C89A84] transition-colors font-medium">
-            <Mail className="w-5 h-5" /> support.jkgraphix@gmail.com
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-2 inline-flex items-center gap-2 bg-[#1F1816] text-white px-6 py-3 rounded-xl hover:bg-[#C89A84] transition-colors font-medium">
+            <Mail className="w-5 h-5" /> {SUPPORT_EMAIL}
           </a>
         </section>
 

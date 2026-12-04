@@ -9,6 +9,7 @@ import {
 } from "@/lib/product-variant-pricing";
 import ProductCardActions from "@/components/shop/ProductCardActions";
 import WishlistButton from "@/components/customer/WishlistButton";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
 const FALLBACK_IMAGE_URL =
   "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=900&auto=format&fit=crop";
@@ -23,6 +24,7 @@ function formatPrice(price: number): string {
 }
 
 export default async function BestSellers() {
+  const { STORE_NAME } = await getStoreSettings();
   let products: any[] = [];
 
   try {
@@ -204,7 +206,7 @@ export default async function BestSellers() {
 
                 <div className="flex flex-1 flex-col p-3 sm:p-4">
                   <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#A58A78]">
-                    JK Graphix selection{" "}
+                    {STORE_NAME} selection{" "}
                     {String(index + 1).padStart(2, "0")}
                   </p>
 

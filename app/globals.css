@@ -57,13 +57,13 @@ h1, h2, h3, h4, .font-serif {
     transform: translateX(0);
   }
   to {
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% - 6px));
   }
 }
 
 @keyframes jk-slide-right {
   from {
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% - 6px));
   }
   to {
     transform: translateX(0);

@@ -4,8 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { useStoreSettings } from "@/components/providers/StoreSettingsProvider";
 
 export default function RegisterClient() {
+  const { STORE_NAME, LOGO_URL } = useStoreSettings();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -55,8 +57,8 @@ export default function RegisterClient() {
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center">
           <Image
-            src="/images/logo.jpeg"
-            alt="JK Graphix"
+            src={LOGO_URL}
+            alt={STORE_NAME}
             width={90}
             height={90}
             priority
@@ -69,7 +71,7 @@ export default function RegisterClient() {
         </h2>
 
         <p className="mt-2 text-center text-sm text-taupe">
-          Join JK Graphix and start shopping
+          Join {STORE_NAME} and start shopping
         </p>
       </div>
 

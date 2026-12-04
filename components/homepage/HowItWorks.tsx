@@ -1,4 +1,5 @@
 import { ShoppingBag, Palette, CreditCard, Truck } from "lucide-react";
+import { getStoreSettings } from "@/lib/store-settings-server";
 
 const steps = [
   {
@@ -23,7 +24,8 @@ const steps = [
   },
 ];
 
-export default function HowItWorks() {
+export default async function HowItWorks() {
+  const { STORE_NAME } = await getStoreSettings();
   return (
     <section className="bg-[#F9F6F2] px-4 py-12 sm:px-6 sm:py-16">
       <div className="mx-auto max-w-6xl">
@@ -33,7 +35,7 @@ export default function HowItWorks() {
           </h2>
 
           <p className="mt-2 text-sm text-[#6E625C] sm:mt-3">
-            Ordering from JK Graphix is simple.
+            Ordering from {STORE_NAME} is simple.
           </p>
         </div>
 
