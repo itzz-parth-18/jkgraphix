@@ -10,6 +10,7 @@ import CompletedOrdersCounter, {
 } from "@/components/shared/CompletedOrdersCounter";
 import ScrollReveal from "@/components/shared/ScrollReveal";
 import WishlistButton from "@/components/customer/WishlistButton";
+import ProductReviews, { ProductReviewSummary, type ReviewSummary } from "@/components/product/ProductReviews";
 import { summarizeBoxContents } from "@/lib/product-box-summary";
 import { enqueueLatestQuantityUpdate } from "@/lib/cart-quantity-queue";
 import {
@@ -39,6 +40,7 @@ export default function ProductDetailClient({
   initialVariantId,
 }: Props) {
   const { data: session, status: sessionStatus } = useSession();
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummary | null>(null);
 
   const fallbackProductImage =
     "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=1000&auto=format&fit=crop&q=60";
@@ -828,16 +830,9 @@ export default function ProductDetailClient({
         <div className="lg:col-span-5">
           <div className="space-y-6 rounded-[1.75rem] border border-[#E9E1D9] bg-white p-5 shadow-[0_20px_60px_-45px_rgba(44,34,30,0.55)] sm:space-y-7 sm:rounded-[2rem] sm:p-7 lg:p-8">
             <div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-[#F6F0EA] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8A6149] sm:text-[11px]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#B98664]" />
-              {isCR
-                ? "Consultation Required"
-                : product.customizationMode === "NONE"
-                  ? "Ready to Sell"
-                  : "Personalized Collection"}
-            </p>
+            <ProductReviewSummary summary={reviewSummary} />
 
-            <div className="mt-4 flex items-start justify-between gap-3">
+            <div className="mt-2 flex items-start justify-between gap-3">
               <h1 className="min-w-0 flex-1 break-words font-serif text-[2rem] font-semibold leading-[1.12] tracking-[-0.035em] text-[#2C221E] sm:text-4xl">
                 {product.name}
               </h1>
@@ -1488,6 +1483,8 @@ export default function ProductDetailClient({
         </div>
       </div>
       </div>
+
+      <ProductReviews productId={product.id} slug={product.slug} onSummaryChange={setReviewSummary} />
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (

@@ -44,6 +44,7 @@ model Product {
   customFields            CustomField[]
   orderItems              OrderItem[]
   wishlistEntries         WishlistEntry[]
+  reviews                 Review[]
   category                Category?            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 }
 
@@ -190,6 +191,7 @@ model User {
   sessions      Session[]
   addresses     SavedAddress[]
   wishlist      WishlistEntry[]
+  reviews       Review[]
   addressImport AddressImport?
 }
 
@@ -231,6 +233,24 @@ model WishlistEntry {
 
   @@unique([userId, productId])
   @@index([productId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  rating    Int?
+  text      String?
+  hiddenAt  DateTime?
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId, hiddenAt, createdAt])
+  @@index([productId, hiddenAt, rating])
 }
 
 model Account {
