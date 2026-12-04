@@ -1,11 +1,14 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Sparkles, CheckCircle2 } from "lucide-react";
 import CustomizeModal from "./CustomizeModal";
+import CompletedOrdersCounter, {
+  COMPLETED_ORDERS_DISPLAY_COUNT,
+} from "@/components/shared/CompletedOrdersCounter";
 
 type Props = {
   productUrl: string;
@@ -78,70 +81,6 @@ function PhotoRow({ reverse = false }: { reverse?: boolean }) {
   );
 }
 
-function AnimatedCounter() {
-  const [started, setStarted] = useState(false);
-
-  useEffect(() => {
-    if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      setStarted(true);
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      setStarted(true);
-    }, 200);
-
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  const digits = [
-    { final: 1, rounds: 3, duration: 2.4 },
-    { final: 0, rounds: 5, duration: 2.7 },
-    { final: 0, rounds: 7, duration: 3 },
-  ];
-
-  return (
-    <span className="inline-flex items-center whitespace-nowrap tabular-nums">
-      {digits.map((digit, index) => {
-        const finalPosition = digit.rounds * 10 + digit.final;
-
-        return (
-          <span
-            key={index}
-            className="relative inline-block h-[1em] w-[0.62em] overflow-hidden align-bottom"
-          >
-            <span
-              className="absolute left-0 top-0 flex flex-col"
-              style={{
-                transform: `translateY(-${started ? finalPosition : 0}em)`,
-                transition: started
-                  ? `transform ${digit.duration}s cubic-bezier(0.12, 0.75, 0.18, 1)`
-                  : "none",
-              }}
-            >
-              {Array.from(
-                { length: digit.rounds * 10 + 10 },
-                (_, number) => (
-                  <span
-                    key={number}
-                    className="flex h-[1em] shrink-0 items-center justify-center leading-none"
-                  >
-                    {number % 10}
-                  </span>
-                )
-              )}
-            </span>
-          </span>
-        );
-      })}
-
-      <span className="ml-1">+</span>
-    </span>
-  );
-}
-
 export default function HeroClient(_props: Props) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -159,7 +98,10 @@ export default function HeroClient(_props: Props) {
           </div>
 
           <div className="text-5xl font-extrabold leading-none tracking-tight text-[#211A16] sm:text-6xl lg:text-7xl">
-            <AnimatedCounter />
+            <CompletedOrdersCounter
+              count={COMPLETED_ORDERS_DISPLAY_COUNT}
+              startOnView={false}
+            />
           </div>
 
           <p className="mt-2 text-sm font-bold tracking-wide text-[#514438] sm:text-base">

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, X, GripVertical } from "lucide-react";
 import Link from "next/link";
 import CustomFieldsEditor from "@/components/admin/products/CustomFieldsEditor";
+import BoxContentsEditor from "@/components/admin/products/BoxContentsEditor";
 import ImageUploader from "@/components/ImageUploader";
 
 export default function EditProductPage({
@@ -29,6 +30,7 @@ export default function EditProductPage({
   const [sku, setSku] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+  const [boxContents, setBoxContents] = useState<string[]>([]);
   const [status, setStatus] = useState("PUBLISHED");
   const [customizationMode, setCustomizationMode] = useState<"QUICK" | "FULL" | "NONE">("QUICK");
 
@@ -112,6 +114,14 @@ export default function EditProductPage({
               ? product.galleryUrls.filter(
                   (url: unknown): url is string =>
                     typeof url === "string" && url.trim().length > 0
+                )
+              : []
+          );
+          setBoxContents(
+            Array.isArray(product.boxContents)
+              ? product.boxContents.filter(
+                  (item: unknown): item is string =>
+                    typeof item === "string"
                 )
               : []
           );
@@ -422,6 +432,7 @@ export default function EditProductPage({
             sku,
             imageUrl,
             galleryUrls,
+            boxContents,
             status,
             customizationMode,
 
@@ -766,6 +777,11 @@ export default function EditProductPage({
             </div>
           </div>
         </div>
+
+        <BoxContentsEditor
+          items={boxContents}
+          onChange={setBoxContents}
+        />
 
         {/* SIZE VARIANTS */}
         <div className="bg-white p-6 rounded-2xl border border-[#EFE8E2] shadow-sm space-y-4">

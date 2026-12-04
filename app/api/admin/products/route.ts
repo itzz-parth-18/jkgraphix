@@ -100,6 +100,7 @@ export async function POST(req: Request) {
       imageUrl,
       thumbnailUrl,
       galleryUrls,
+      boxContents,
       fullDescription,
       shortDescription,
       categoryId,
@@ -156,6 +157,17 @@ export async function POST(req: Request) {
     if (sizeVariants !== undefined && !Array.isArray(sizeVariants)) {
       return NextResponse.json(
         { error: "Invalid size variants." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      boxContents !== undefined &&
+      (!Array.isArray(boxContents) ||
+        boxContents.some((item: unknown) => typeof item !== "string"))
+    ) {
+      return NextResponse.json(
+        { error: "Box contents must be a list of text items." },
         { status: 400 }
       );
     }
@@ -292,6 +304,9 @@ export async function POST(req: Request) {
             typeof url === "string" && url.trim().length > 0
         )
       : [];
+    const normalizedBoxContents = (boxContents ?? [])
+      .map((item: string) => item.trim())
+      .filter(Boolean);
 
     const finalImageUrl =
       thumbnailUrl ||
@@ -367,6 +382,7 @@ export async function POST(req: Request) {
 
         // Ordered product gallery.
         galleryUrls: normalizedGalleryUrls,
+        boxContents: normalizedBoxContents,
 
         status: status || "PUBLISHED",
         categoryId,

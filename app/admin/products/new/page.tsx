@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, X, GripVertical } from "lucide-react";
 import ImageUploader from "@/components/ImageUploader";
+import BoxContentsEditor from "@/components/admin/products/BoxContentsEditor";
 
 export default function AddProductPage() {
   const router = useRouter();
@@ -30,6 +31,7 @@ export default function AddProductPage() {
     fullDescription: "",
     thumbnailUrl: "",
     galleryUrls: [] as string[],
+    boxContents: [] as string[],
     customizationMode: "QUICK" as "QUICK" | "FULL" | "NONE",
 
     // Product customization options
@@ -567,6 +569,13 @@ export default function AddProductPage() {
             </div>
           </div>
         </div>
+
+        <BoxContentsEditor
+          items={formData.boxContents}
+          onChange={(boxContents) =>
+            setFormData((prev) => ({ ...prev, boxContents }))
+          }
+        />
 
         {/* CUSTOMIZATION MODE */}
         <div className="bg-white p-6 rounded-2xl border border-[#EFE8E2] shadow-sm space-y-6">

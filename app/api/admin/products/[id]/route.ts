@@ -160,6 +160,22 @@ export async function PUT(
         : [];
     }
 
+    if (body.boxContents !== undefined) {
+      if (
+        !Array.isArray(body.boxContents) ||
+        body.boxContents.some((item: unknown) => typeof item !== "string")
+      ) {
+        return NextResponse.json(
+          { error: "Box contents must be a list of text items." },
+          { status: 400 }
+        );
+      }
+
+      updateData.boxContents = body.boxContents
+        .map((item: string) => item.trim())
+        .filter(Boolean);
+    }
+
     // Category + product type.
     if (body.categoryId !== undefined) {
       if (!body.categoryId) {

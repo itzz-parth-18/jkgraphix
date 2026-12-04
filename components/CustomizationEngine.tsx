@@ -71,33 +71,35 @@ export default function CustomizationEngine({
   };
 
   return (
-    <div className="space-y-5 rounded-2xl border border-taupe-border bg-cream-dark/50 p-4 shadow-sm sm:space-y-6 sm:p-6">
-      <div className="border-b border-taupe-border/60 pb-3 sm:pb-4">
-        <h3 className="font-serif text-lg font-medium text-espresso sm:text-xl">
-          Personalize Your Order
+    <div className="space-y-5 rounded-2xl border border-[#E9E1D9] bg-[#FBF8F4] p-4 sm:space-y-6 sm:p-5">
+      <div className="border-b border-[#E9E1D9] pb-3 sm:pb-4">
+        <h3 className="font-serif text-xl font-semibold text-[#2C221E]">
+          Make it yours
         </h3>
 
-        <p className="mt-1 text-xs leading-relaxed text-taupe">
-          Handcrafted specifically for you. Please double check spelling and
-          details.
+        <p className="mt-1.5 text-xs leading-relaxed text-[#786C66]">
+          Add the details you would like us to include.
         </p>
       </div>
 
       <div className="space-y-5">
         {fields.map((field) => {
           return (
-            <div key={field.id} className="space-y-2">
-              <label className="flex items-start justify-between gap-3 text-sm font-medium text-espresso">
-                <span className="min-w-0">
-                  {field.label}
-
-                  {field.isRequired && (
-                    <span className="ml-1 text-rose-muted">*</span>
+            <div key={field.id} className="space-y-2.5">
+              <label className="flex items-center justify-between gap-3 text-sm font-semibold text-[#4C3931]">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span>{field.label}</span>
+                  {field.isRequired ? (
+                    <span className="text-[#B45D4C]">*</span>
+                  ) : (
+                    <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-[#8A7B72] ring-1 ring-inset ring-[#E9E1D9]">
+                      Optional
+                    </span>
                   )}
                 </span>
 
                 {field.maxLength && formData[field.id] && (
-                  <span className="shrink-0 text-xs text-taupe">
+                  <span className="shrink-0 text-xs font-normal text-[#8A7B72]">
                     {formData[field.id].length}/{field.maxLength}
                   </span>
                 )}
@@ -116,10 +118,11 @@ export default function CustomizationEngine({
                     onChange={(e) =>
                       handleInputChange(field.id, e.target.value)
                     }
-                    className="w-full rounded-xl border border-taupe-border bg-white px-3 py-3 pr-10 text-sm text-espresso placeholder:text-taupe-light transition focus:outline-none focus:ring-2 focus:ring-rose/50 sm:px-4"
+                    aria-required={field.isRequired}
+                    className="w-full rounded-xl border border-[#E4DAD0] bg-white px-4 py-3 pr-10 text-sm text-[#2C221E] placeholder:text-[#A99B91] shadow-sm shadow-[#2C221E]/[0.02] transition focus:border-[#B98664] focus:outline-none focus:ring-4 focus:ring-[#B98664]/10"
                   />
 
-                  <Type className="pointer-events-none absolute right-3 top-3.5 h-4 w-4 text-taupe-light" />
+                  <Type className="pointer-events-none absolute right-3.5 top-3.5 h-4 w-4 text-[#A99B91]" />
                 </div>
               )}
 
@@ -135,7 +138,8 @@ export default function CustomizationEngine({
                   onChange={(e) =>
                     handleInputChange(field.id, e.target.value)
                   }
-                  className="w-full resize-none rounded-xl border border-taupe-border bg-white px-3 py-3 text-sm text-espresso placeholder:text-taupe-light transition focus:outline-none focus:ring-2 focus:ring-rose/50 sm:px-4"
+                  aria-required={field.isRequired}
+                  className="w-full resize-y rounded-xl border border-[#E4DAD0] bg-white px-4 py-3 text-sm text-[#2C221E] placeholder:text-[#A99B91] shadow-sm shadow-[#2C221E]/[0.02] transition focus:border-[#B98664] focus:outline-none focus:ring-4 focus:ring-[#B98664]/10"
                 />
               )}
 
@@ -148,10 +152,11 @@ export default function CustomizationEngine({
                     onChange={(e) =>
                       handleInputChange(field.id, e.target.value)
                     }
-                    className="w-full rounded-xl border border-taupe-border bg-white px-3 py-3 pr-10 text-sm text-espresso transition focus:outline-none focus:ring-2 focus:ring-rose/50 sm:px-4"
+                    aria-required={field.isRequired}
+                    className="w-full rounded-xl border border-[#E4DAD0] bg-white px-4 py-3 pr-10 text-sm text-[#2C221E] shadow-sm shadow-[#2C221E]/[0.02] transition focus:border-[#B98664] focus:outline-none focus:ring-4 focus:ring-[#B98664]/10"
                   />
 
-                  <Calendar className="pointer-events-none absolute right-3 top-3.5 h-4 w-4 text-taupe-light" />
+                  <Calendar className="pointer-events-none absolute right-3.5 top-3.5 h-4 w-4 text-[#A99B91]" />
                 </div>
               )}
 
@@ -162,10 +167,10 @@ export default function CustomizationEngine({
                     aria-label={field.label}
                     value={formData[field.id] || "#000000"}
                     onChange={(e) => handleInputChange(field.id, e.target.value)}
-                    className="h-12 w-20 cursor-pointer rounded-xl border border-taupe-border bg-white p-1"
+                    className="h-12 w-20 cursor-pointer rounded-xl border border-[#E4DAD0] bg-white p-1 shadow-sm"
                   />
                   {!formData[field.id] && (
-                    <button type="button" onClick={() => handleInputChange(field.id, "#000000")} className="text-sm underline">
+                    <button type="button" onClick={() => handleInputChange(field.id, "#000000")} className="text-sm font-medium text-[#8A6149] underline underline-offset-4">
                       Select black
                     </button>
                   )}
@@ -176,18 +181,18 @@ export default function CustomizationEngine({
               {field.fieldType === "IMAGE_UPLOAD" && (
                 <div>
                   {!imagePreviews[field.id] ? (
-                    <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-taupe-border bg-white p-4 transition hover:border-rose hover:bg-rose-light/20 sm:p-6">
+                    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D8C8B9] bg-white p-5 transition hover:border-[#B98664] hover:bg-[#FBF8F4] sm:p-7">
                       {sessionStatus === "loading" ? (
-                        <span className="text-xs text-taupe">
+                        <span className="text-xs text-[#786C66]">
                           Checking login status...
                         </span>
                       ) : !session ? (
                         <>
-                          <span className="text-center text-xs font-medium text-espresso">
+                          <span className="text-center text-sm font-semibold text-[#4C3931]">
                             Login required to upload photo
                           </span>
 
-                          <span className="mb-3 mt-1 text-center text-[10px] text-taupe">
+                          <span className="mb-3 mt-1 text-center text-xs text-[#8A7B72]">
                             PNG, JPG up to 8MB
                           </span>
 
@@ -200,7 +205,7 @@ export default function CustomizationEngine({
                                   window.location.pathname
                                 );
                             }}
-                            className="cursor-pointer rounded-xl bg-[#1F1816] px-5 py-2.5 text-xs font-medium text-[#F9F6F2] shadow-sm transition hover:bg-[#322724]"
+                            className="cursor-pointer rounded-xl bg-[#2C221E] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#49372F]"
                           >
                             Login to Upload Photo
                           </button>
@@ -218,7 +223,7 @@ export default function CustomizationEngine({
                               container:
                                 "flex w-full flex-col items-center justify-center gap-2",
                               allowedContent:
-                                "mt-1 text-center text-[10px] text-taupe",
+                                "mt-1 text-center text-[10px] text-[#786C66]",
                             }}
                             onClientUploadComplete={(res) => {
                               if (res && res[0]) {
@@ -249,7 +254,7 @@ export default function CustomizationEngine({
                       )}
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between gap-2 overflow-hidden rounded-xl border border-taupe-border bg-white p-2 sm:gap-3 sm:p-3">
+                    <div className="flex items-center justify-between gap-2 overflow-hidden rounded-2xl border border-[#E4DAD0] bg-white p-2.5 shadow-sm sm:gap-3 sm:p-3">
                       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                         <img
                           src={imagePreviews[field.id]}
@@ -258,12 +263,12 @@ export default function CustomizationEngine({
                         />
 
                         <div className="min-w-0">
-                          <p className="flex items-center gap-1 text-xs font-medium text-espresso">
-                            <CheckCircle className="h-3.5 w-3.5 shrink-0 text-sage" />
+                          <p className="flex items-center gap-1 text-xs font-semibold text-[#4C3931]">
+                            <CheckCircle className="h-3.5 w-3.5 shrink-0 text-[#54734F]" />
                             Photo Attached
                           </p>
 
-                          <p className="mt-0.5 truncate text-[11px] text-taupe">
+                          <p className="mt-0.5 truncate text-[11px] text-[#8A7B72]">
                             Uploaded successfully
                           </p>
                         </div>
@@ -272,7 +277,7 @@ export default function CustomizationEngine({
                       <button
                         type="button"
                         onClick={() => removeImage(field.id)}
-                        className="flex shrink-0 items-center justify-center rounded-lg p-2 text-taupe transition hover:bg-rose-50 hover:text-red-500"
+                        className="flex shrink-0 items-center justify-center rounded-lg p-2 text-[#786C66] transition hover:bg-rose-50 hover:text-red-500"
                         title="Remove photo"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -284,7 +289,7 @@ export default function CustomizationEngine({
 
               {/* HELPER TEXT */}
               {field.helpText && (
-                <p className="mt-1 text-[11px] italic leading-relaxed text-taupe">
+                <p className="mt-1 text-[11px] leading-relaxed text-[#786C66]">
                   {field.helpText}
                 </p>
               )}
