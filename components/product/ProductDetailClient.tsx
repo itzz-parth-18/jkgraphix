@@ -195,6 +195,12 @@ export default function ProductDetailClient({
       }
     });
 
+    // NONE mode: validate only admin-configured custom fields
+    if (product.customizationMode === "NONE") {
+      setValidationErrors(errors);
+      return errors.length === 0;
+    }
+
     /*
      * Product-level photo requirement
      */
@@ -357,8 +363,7 @@ export default function ProductDetailClient({
       alert("Please select an available size.");
       return;
     }
-    // For NONE mode products, skip customization validation
-    if (product.customizationMode !== "NONE" && !validateCustomFields()) {
+    if (!validateCustomFields()) {
       return;
     }
 
@@ -367,15 +372,16 @@ export default function ProductDetailClient({
        * Preserve the old photo aliases for backward compatibility.
        * New multi-photo data lives in `photos`.
        */
-      const finalCustomizations = product.customizationMode === "NONE"
-        ? {}
-        : {
-            ...customizationData,
-            photos: photoUrls,
-            customPhotoUrl: photoUrls[0] || "",
-            photo_upload: photoUrls[0] || "",
-            ...(isCR ? { whatsappNumber: whatsappNumber.trim() } : {}),
-          };
+      const finalCustomizations =
+        product.customizationMode === "NONE"
+          ? { ...customizationData }
+          : {
+              ...customizationData,
+              photos: photoUrls,
+              customPhotoUrl: photoUrls[0] || "",
+              photo_upload: photoUrls[0] || "",
+              ...(isCR ? { whatsappNumber: whatsappNumber.trim() } : {}),
+            };
 
       const res = await fetch("/api/cart", {
         method: "POST",
@@ -766,7 +772,7 @@ export default function ProductDetailClient({
           )}
 
           {/* Existing advanced custom fields */}
-          {product.customFields?.length > 0 && product.customizationMode !== "NONE" && (
+          {product.customFields?.length > 0 && (
             <CustomizationEngine
               fields={product.customFields || []}
               onChange={(data) => {

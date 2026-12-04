@@ -45,11 +45,31 @@ test("full customization requires a persisted consultation contact", () => {
   assert.deepEqual(validateCustomizations(full, { ...data, whatsapp: "+91 123" }), []);
 });
 
-test("none ignores stale requirements while customized products reject malformed data", () => {
-  assert.deepEqual(validateCustomizations({ ...product, customizationMode: "NONE" }, { arbitrary: "data" }), []);
+test("none validates required admin fields but ignores built-in requirements", () => {
+  const none = { ...product, customizationMode: "NONE" as const };
+
+  assert.deepEqual(validateCustomizations(none, { arbitrary: "data" }), [
+    "Engraving is required.",
+  ]);
+  assert.deepEqual(validateCustomizations(none, { field: "  " }), [
+    "Engraving is required.",
+  ]);
+  assert.deepEqual(validateCustomizations(none, { field: "Hello" }), []);
+
+  const withOptionalField = {
+    ...none,
+    customFields: [
+      ...none.customFields,
+      { id: "optional", label: "Optional note", isRequired: false },
+    ],
+  };
+  assert.deepEqual(validateCustomizations(withOptionalField, { field: "Hello" }), []);
+
   assert.deepEqual(validateCustomizations(product, []), ["Customization data must be an object."]);
   const staleData = { whatsappNumber: "123", photos: ["photo-url"] };
-  assert.deepEqual(customizationForMode("NONE", staleData), {});
+  assert.deepEqual(customizationForMode("NONE", { field: "Engraving" }), {
+    field: "Engraving",
+  });
   assert.deepEqual(customizationForMode("FULL", staleData), staleData);
   assert.deepEqual(staleData, { whatsappNumber: "123", photos: ["photo-url"] });
 });
