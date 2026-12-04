@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatDiscountPercentage } from "@/lib/product-variant-pricing";
 import ProductCardActions from "./ProductCardActions";
+import WishlistButton from "@/components/customer/WishlistButton";
 
 type Product = {
   id: string;
@@ -53,6 +54,7 @@ export default function ProductCard({ product }: Props) {
 
   return (
     <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#EFE8E2] bg-white shadow-sm sm:rounded-2xl">
+      <div className="absolute right-2 top-12 z-30 sm:right-3"><WishlistButton productId={product.id} productName={product.name} /></div>
       <Link
         href={`/shop/${product.slug}`}
         aria-label={`View ${product.name}`}

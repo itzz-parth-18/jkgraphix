@@ -7,12 +7,14 @@ type Props = {
   itemCount: number;
   total: number;
   isAuthenticated: boolean;
+  hasUnavailableItems: boolean;
 };
 
 export default function CartSummary({
   itemCount,
   total,
   isAuthenticated,
+  hasUnavailableItems,
 }: Props) {
   const amountUntilFreeShipping = Math.max(
     0,
@@ -141,7 +143,14 @@ export default function CartSummary({
         </p>
       </div>
 
-      <Link
+      {hasUnavailableItems ? (
+        <div className="mt-6">
+          <p role="alert" className="mb-3 text-sm text-red-700">Remove unavailable items before checkout.</p>
+          <button type="button" disabled className="flex min-h-12 w-full items-center justify-center rounded-full bg-[#A9A19B] px-5 py-3 text-sm font-semibold text-white">
+            Proceed to checkout
+          </button>
+        </div>
+      ) : <Link
         href={
           isAuthenticated
             ? "/checkout"
@@ -152,7 +161,7 @@ export default function CartSummary({
         <LockKeyhole aria-hidden="true" className="h-4 w-4" />
         Proceed to checkout
         <ArrowRight aria-hidden="true" className="h-4 w-4" />
-      </Link>
+      </Link>}
 
       <p className="mt-3 text-center text-[11px] leading-5 text-[#91857C]">
         Secure checkout · Delivery confirmed at checkout

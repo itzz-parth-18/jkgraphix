@@ -1,6 +1,7 @@
 export type CartPageItem = {
   id: string;
   quantity: number;
+  variantIssue?: string | null;
   price?: number | string | null;
   customizations?: Record<string, unknown> | null;
   productSizeVariant?: {

@@ -43,6 +43,7 @@ model Product {
   sizeVariants            ProductSizeVariant[]
   customFields            CustomField[]
   orderItems              OrderItem[]
+  wishlistEntries         WishlistEntry[]
   category                Category?            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 }
 
@@ -187,6 +188,49 @@ model User {
   cart          Cart?
   orders        Order[]
   sessions      Session[]
+  addresses     SavedAddress[]
+  wishlist      WishlistEntry[]
+  addressImport AddressImport?
+}
+
+model AddressImport {
+  userId     String   @id
+  importedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SavedAddress {
+  id           String   @id @default(cuid())
+  userId       String
+  fullName     String
+  phone        String
+  email        String
+  addressLine1 String
+  addressLine2 String
+  city         String
+  state        String
+  pinCode      String
+  country      String
+  addressKey   String
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, addressKey])
+  @@index([userId, createdAt])
+}
+
+model WishlistEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId])
 }
 
 model Account {

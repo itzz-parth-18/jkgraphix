@@ -8,6 +8,7 @@ import {
   Prisma,
 } from "@prisma/client";
 import { razorpay } from "@/lib/razorpay";
+import { lockCart } from "@/lib/cart-variant-lock";
 
 function safeCompare(a: string, b: string) {
   const aBuffer = Buffer.from(a, "utf8");
@@ -283,6 +284,7 @@ export async function POST(request: NextRequest) {
         });
 
         if (cart) {
+          await lockCart(tx, cart.id);
           await tx.cartItem.deleteMany({
             where: {
               cartId: cart.id,

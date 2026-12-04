@@ -1,6 +1,8 @@
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getCartVariantIssue } from "@/lib/cart-variant";
+import type { Prisma } from "@prisma/client";
 
 export async function getCart(userId?: string) {
   let resolvedUserId = userId;
@@ -45,6 +47,9 @@ export async function getCart(userId?: string) {
                       sortOrder: "asc",
                     },
                   },
+                  sizeVariants: {
+                    select: { id: true },
+                  },
                 },
               },
             },
@@ -56,8 +61,13 @@ export async function getCart(userId?: string) {
 
   if (!user?.cart) return null;
 
-  // Preserve customization data for every mode, including NONE.
-  return user.cart;
+  return {
+    ...user.cart,
+    items: user.cart.items.map((item) => ({
+      ...item,
+      variantIssue: getCartVariantIssue(item),
+    })),
+  };
 }
 
 /**
@@ -66,8 +76,8 @@ export async function getCart(userId?: string) {
  * Only fetches data required to calculate the server-side amount
  * and create the internal order.
  */
-export async function getPaymentCart(userId: string) {
-  const cart = await prisma.cart.findUnique({
+export async function getPaymentCart(userId: string, db: Pick<Prisma.TransactionClient, "cart"> = prisma) {
+  const cart = await db.cart.findUnique({
     where: {
       userId,
     },

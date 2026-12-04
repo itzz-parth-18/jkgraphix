@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getCartVariantIssue } from "@/lib/cart-variant";
+import { lockCartVariantProducts } from "@/lib/cart-variant-lock";
 
 type Params = {
   params: Promise<{
@@ -22,37 +24,44 @@ export async function PATCH(
   }
 
   const { itemId } = await params;
+  const userId = session.user.id;
 
   try {
     const body = await request.json();
     const quantity = Math.max(1, Number(body.quantity));
 
-    const existingItem = await prisma.cartItem.findFirst({
-      where: {
-        id: itemId,
-        cart: {
-          userId: session.user.id,
+    return await prisma.$transaction(async (tx) => {
+      const item = await tx.cartItem.findFirst({
+        where: { id: itemId, cart: { userId } },
+        select: { productId: true },
+      });
+      if (!item) {
+        return NextResponse.json({ error: "Cart item not found" }, { status: 404 });
+      }
+
+      await lockCartVariantProducts(tx, [item.productId]);
+      const existingItem = await tx.cartItem.findFirst({
+        where: { id: itemId, productId: item.productId, cart: { userId } },
+        include: {
+          productSizeVariant: true,
+          product: { select: { sizeVariants: { select: { id: true } } } },
         },
-      },
+      });
+      if (!existingItem) {
+        return NextResponse.json({ error: "Cart item not found" }, { status: 404 });
+      }
+
+      const variantIssue = getCartVariantIssue(existingItem);
+      if (variantIssue) {
+        return NextResponse.json({ error: variantIssue }, { status: 409 });
+      }
+
+      const updatedItem = await tx.cartItem.update({
+        where: { id: itemId },
+        data: { quantity },
+      });
+      return NextResponse.json(updatedItem);
     });
-
-    if (!existingItem) {
-      return NextResponse.json(
-        { error: "Cart item not found" },
-        { status: 404 }
-      );
-    }
-
-    const updatedItem = await prisma.cartItem.update({
-      where: {
-        id: itemId,
-      },
-      data: {
-        quantity,
-      },
-    });
-
-    return NextResponse.json(updatedItem);
   } catch (error) {
     console.error(error);
 

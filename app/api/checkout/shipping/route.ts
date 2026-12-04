@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateShippingCost } from "@/lib/shipping";
 import { validateCustomizations } from "@/lib/product-customization";
+import { getCartVariantIssue } from "@/lib/cart-variant";
 
 export async function POST(request: NextRequest) {
   const session = await auth();
@@ -90,20 +91,10 @@ export async function POST(request: NextRequest) {
           { status: 409 }
         );
       }
-      if (item.productSizeVariantId) {
-        if (
-          !item.productSizeVariant ||
-          !item.productSizeVariant.isActive ||
-          item.productSizeVariant.productId !== item.productId
-        ) {
-          return NextResponse.json(
-            { error: "A selected size is no longer available. Please update your cart." },
-            { status: 409 }
-          );
-        }
-      } else if (item.product.sizeVariants.length > 0) {
+      const variantIssue = getCartVariantIssue(item);
+      if (variantIssue) {
         return NextResponse.json(
-          { error: "Please select a size for this product before checkout." },
+          { error: `${variantIssue} Please update your cart.` },
           { status: 409 }
         );
       }

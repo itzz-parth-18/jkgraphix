@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { razorpay } from "@/lib/razorpay";
 import { calculateShippingCost } from "@/lib/shipping";
 import { customizationForMode, validateCustomizations } from "@/lib/product-customization";
+import { getCartVariantIssue } from "@/lib/cart-variant";
+import { lockCart, lockCartItems, lockCartVariantProducts } from "@/lib/cart-variant-lock";
 import {
   PaymentStatus,
   OrderStatus,
@@ -75,30 +77,12 @@ export async function POST() {
           { status: 409 }
         );
       }
-      if (item.productSizeVariantId) {
-        if (
-          !item.productSizeVariant ||
-          !item.productSizeVariant.isActive ||
-          item.productSizeVariant.productId !== item.productId
-        ) {
-          return NextResponse.json(
-            {
-              error:
-                "A selected size is no longer available. Please update your cart.",
-            },
-            { status: 409 }
-          );
-        }
-      } else {
-        if (item.product.sizeVariants.length > 0) {
-          return NextResponse.json(
-            {
-              error:
-                "Please select a size for this product before checkout.",
-            },
-            { status: 409 }
-          );
-        }
+      const variantIssue = getCartVariantIssue(item);
+      if (variantIssue) {
+        return NextResponse.json(
+          { error: `${variantIssue} Please update your cart.` },
+          { status: 409 }
+        );
       }
     }
 
@@ -198,7 +182,45 @@ export async function POST() {
      */
     const orderCreateStart = performance.now();
 
-    const pendingOrder = await prisma.order.create({
+    const userId = session.user.id;
+    const pendingResult = await prisma.$transaction(async (tx) => {
+      const productIds = [...new Set(cart.items.map((item) => item.productId))];
+      await lockCartVariantProducts(tx, productIds);
+      // The cart lock blocks shipping changes and FK-checked inserts; item locks block updates and deletes.
+      await lockCart(tx, cart.id);
+      await lockCartItems(tx, cart.id);
+      const currentCart = await getPaymentCart(userId, tx);
+      if (!currentCart || currentCart.items.length !== cart.items.length) {
+        return { error: "Your cart changed. Please review it and try again." };
+      }
+
+      const originalItems = new Map(cart.items.map((item) => [item.id, item]));
+      for (const item of currentCart.items) {
+        const variantIssue = getCartVariantIssue(item);
+        if (variantIssue) return { error: `${variantIssue} Please update your cart.` };
+        if (validateCustomizations(item.product, item.customizations).length > 0) {
+          return { error: `Please update the customization for ${item.product.name}.` };
+        }
+        const original = originalItems.get(item.id);
+        if (!original || original.productId !== item.productId ||
+            original.productSizeVariantId !== item.productSizeVariantId ||
+            original.quantity !== item.quantity ||
+            JSON.stringify(original.customizations) !== JSON.stringify(item.customizations) ||
+            Number(original.productSizeVariant?.price ?? original.product.basePrice) !== Number(item.productSizeVariant?.price ?? item.product.basePrice) ||
+            original.productSizeVariant?.size !== item.productSizeVariant?.size ||
+            original.product.name !== item.product.name ||
+            original.product.imageUrl !== item.product.imageUrl ||
+            original.product.customizationMode !== item.product.customizationMode) {
+          return { error: "Your cart changed. Please review it and try again." };
+        }
+      }
+      if (["fullName", "phone", "email", "addressLine1", "addressLine2", "city", "state", "pinCode", "country"].some(
+        (field) => cart[field as keyof typeof cart] !== currentCart[field as keyof typeof currentCart]
+      )) {
+        return { error: "Your shipping information changed. Please review it and try again." };
+      }
+
+      const pendingOrder = await tx.order.create({
       data: {
         orderNumber: generateOrderNumber(),
 
@@ -249,7 +271,14 @@ export async function POST() {
           })),
         },
       },
+      });
+      return { pendingOrder };
     });
+
+    if ("error" in pendingResult) {
+      return NextResponse.json({ error: pendingResult.error }, { status: 409 });
+    }
+    const { pendingOrder } = pendingResult;
 
     
 

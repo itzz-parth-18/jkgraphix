@@ -9,6 +9,7 @@ import CompletedOrdersCounter, {
   COMPLETED_ORDERS_DISPLAY_COUNT,
 } from "@/components/shared/CompletedOrdersCounter";
 import ScrollReveal from "@/components/shared/ScrollReveal";
+import WishlistButton from "@/components/customer/WishlistButton";
 import { summarizeBoxContents } from "@/lib/product-box-summary";
 import { enqueueLatestQuantityUpdate } from "@/lib/cart-quantity-queue";
 import {
@@ -145,6 +146,8 @@ export default function ProductDetailClient({
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [isCartRefreshing, setIsCartRefreshing] = useState(false);
+  const [cartLoadError, setCartLoadError] = useState("");
   const pendingQuantityUpdates = useRef(
     new Map<string, { quantity: number }>()
   );
@@ -345,6 +348,7 @@ export default function ProductDetailClient({
    */
 
   const fetchCart = async () => {
+    setIsCartRefreshing(true);
     try {
       const res = await fetch("/api/cart");
 
@@ -376,6 +380,7 @@ export default function ProductDetailClient({
               item.product?.imageUrl ||
               "",
             selectedSize: item.productSizeVariant?.size || null,
+            variantIssue: item.variantIssue,
             customizations: item.customizations || {},
           };
           const pendingUpdate = pendingQuantityUpdates.current.get(
@@ -387,9 +392,15 @@ export default function ProductDetailClient({
         });
 
         setCartItems(formattedItems);
+        setCartLoadError("");
+      } else {
+        setCartLoadError("Unable to refresh your cart. Please try again.");
       }
     } catch (error) {
       console.error("Failed to fetch cart", error);
+      setCartLoadError("Unable to refresh your cart. Please try again.");
+    } finally {
+      setIsCartRefreshing(false);
     }
   };
 
@@ -826,9 +837,12 @@ export default function ProductDetailClient({
                   : "Personalized Collection"}
             </p>
 
-            <h1 className="mt-4 font-serif text-[2rem] font-semibold leading-[1.12] tracking-[-0.035em] text-[#2C221E] sm:text-4xl">
-              {product.name}
-            </h1>
+            <div className="mt-4 flex items-start justify-between gap-3">
+              <h1 className="min-w-0 flex-1 break-words font-serif text-[2rem] font-semibold leading-[1.12] tracking-[-0.035em] text-[#2C221E] sm:text-4xl">
+                {product.name}
+              </h1>
+              <div className="max-w-28 shrink-0"><WishlistButton productId={product.id} productName={product.name} text /></div>
+            </div>
 
             {hasBoxSummary && (
               <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2">
@@ -1609,6 +1623,9 @@ export default function ProductDetailClient({
           items={cartItems}
           onRemoveItem={handleRemoveItem}
           onUpdateQuantity={handleUpdateQuantity}
+          isRefreshing={isCartRefreshing}
+          cartLoadError={cartLoadError}
+          onRetryCart={() => void fetchCart()}
           isAddingItem={isAddingToCart}
           savingItemIds={savingItemIds}
         />
