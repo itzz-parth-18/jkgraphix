@@ -1,4 +1,5 @@
 import { OrderStatus } from "@prisma/client";
+import { orderStatusLabel } from "./order-status";
 
 const steps: OrderStatus[] = [
   "PENDING",
@@ -51,7 +52,7 @@ export default function OrderTimeline({
                     : "text-[#9A918B]"
                 }`}
               >
-                {step.replaceAll("_", " ")}
+                {orderStatusLabel(step)}
               </span>
             </div>
           );

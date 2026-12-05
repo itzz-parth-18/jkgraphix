@@ -4,6 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import OrderTimeline from "@/components/orders/OrderTimeline";
+import { orderStatusLabel } from "@/components/orders/order-status";
 
 type Props = {
   params: Promise<{
@@ -98,11 +99,11 @@ export default async function OrderDetailsPage({
 
   {isDeletedByAdmin ? (
     <p className="mt-1 font-semibold text-red-500 line-through decoration-red-400">
-      {order.status}
+      {orderStatusLabel(order.status)}
     </p>
   ) : (
     <p className="mt-1 font-semibold text-[#1F1816]">
-      {order.status}
+      {orderStatusLabel(order.status)}
     </p>
   )}
 </div>
@@ -139,7 +140,7 @@ export default async function OrderDetailsPage({
         <div className="h-3 w-3 rounded-full bg-red-400" />
 
         <p className="font-semibold text-red-500 line-through decoration-red-400">
-          {order.status}
+          {orderStatusLabel(order.status)}
         </p>
 
         <span className="text-sm font-medium text-red-500">

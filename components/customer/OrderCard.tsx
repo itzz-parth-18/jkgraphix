@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ShoppingBag } from "lucide-react";
 import CustomerOrderDeleteButton from "./CustomerOrderDeleteButton";
+import { orderStatusBadgeColor, orderStatusLabel } from "../orders/order-status";
 
 type Props = {
   order: Order & { items: OrderItem[] };
@@ -20,7 +21,7 @@ export default function OrderCard({ order, allowDelete = false }: Props) {
             <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#8C7A72]">Order placed {order.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</p>
             <h3 className={`mt-1 break-all font-semibold text-[#1F1816] ${deleted ? "line-through" : ""}`}>{order.orderNumber}</h3>
           </div>
-          <span className="rounded-full bg-[#F5E9E2] px-3 py-1 text-xs font-semibold text-[#704B3E]">{deleted ? "Deleted by Admin" : order.status.replaceAll("_", " ")}</span>
+          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${deleted ? "bg-[#F5E9E2] text-[#704B3E]" : orderStatusBadgeColor(order.status)}`}>{deleted ? "Deleted by Admin" : orderStatusLabel(order.status)}</span>
         </div>
         <div className={`mt-5 flex items-center gap-4 border-t border-[#EFE8E2] pt-4 ${deleted ? "opacity-55" : ""}`}>
           <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F9F6F2]">
