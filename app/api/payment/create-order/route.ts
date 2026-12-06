@@ -24,17 +24,13 @@ function generateOrderNumber() {
 }
 
 export async function POST() {
-  const requestStart = performance.now();
 
   try {
     /*
      * 1. Authenticate request
      */
-    const authStart = performance.now();
 
     const session = await auth();
-
-    
 
     if (!session?.user?.id) {
       return NextResponse.json(
@@ -50,11 +46,8 @@ export async function POST() {
      * Product customization requirements are also fetched
      * so they can be checked before an order is created.
      */
-    const cartStart = performance.now();
 
     const cart = await getPaymentCart(session.user.id);
-
-    
 
     if (!cart || cart.items.length === 0) {
       return NextResponse.json(
@@ -68,7 +61,6 @@ export async function POST() {
      *
      * Client-side prices are never trusted.
      */
-    const calculationStart = performance.now();
 
     for (const item of cart.items) {
       const customizationErrors = validateCustomizations(item.product, item.customizations);
@@ -132,8 +124,6 @@ export async function POST() {
       totalAmount * 100
     );
 
-    
-
     if (
       !Number.isFinite(amountInPaise) ||
       amountInPaise <= 0
@@ -181,7 +171,6 @@ export async function POST() {
      *
      * before Razorpay checkout starts.
      */
-    const orderCreateStart = performance.now();
 
     const userId = session.user.id;
     const pendingResult = await prisma.$transaction(async (tx) => {
@@ -289,14 +278,11 @@ export async function POST() {
     }
     const { pendingOrder } = pendingResult;
 
-    
-
     /*
      * 5. Create Razorpay order.
      *
      * The amount is calculated entirely on the server.
      */
-    const razorpayStart = performance.now();
 
     try {
       const razorpayOrder =
@@ -306,13 +292,10 @@ export async function POST() {
           receipt: pendingOrder.id,
         });
 
-      
-
       /*
        * 6. Store Razorpay order ID against
        *    our internal order.
        */
-      const orderUpdateStart = performance.now();
 
       await prisma.order.update({
         where: {
@@ -322,10 +305,6 @@ export async function POST() {
           razorpayOrderId: razorpayOrder.id,
         },
       });
-
-      
-
-      
 
       return NextResponse.json({
         id: razorpayOrder.id,
@@ -346,8 +325,6 @@ export async function POST() {
         razorpayError
       );
 
-      
-
       return NextResponse.json(
         {
           error:
@@ -361,8 +338,6 @@ export async function POST() {
       "Payment order creation failed:",
       error
     );
-
-    
 
     return NextResponse.json(
       {
