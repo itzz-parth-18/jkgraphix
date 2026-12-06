@@ -272,6 +272,11 @@ export async function POST() {
                 ? undefined
                 : item.customizations as Prisma.InputJsonValue
             ),
+            cartItemId: item.id,
+            cartVariantId: item.productSizeVariantId,
+            cartCustomizations: item.customizations === null
+              ? Prisma.JsonNull
+              : item.customizations as Prisma.InputJsonValue,
           })),
         },
       },
