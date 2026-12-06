@@ -47,13 +47,13 @@ export default async function AdminOrderPage({
 
   return (
     <main className="min-h-screen bg-[#F9F6F2]">
-      <div className="mx-auto max-w-6xl px-6 py-12">
+      <div className="mx-auto max-w-6xl break-words px-4 py-8 sm:px-6 sm:py-12">
 
         <h1 className="mb-8 text-4xl font-serif font-bold">
           Order Details
         </h1>
 
-        <div className="rounded-2xl border border-[#EFE8E2] bg-white p-8">
+        <div className="rounded-2xl border border-[#EFE8E2] bg-white p-4 sm:p-8">
 
           <div className="grid gap-6 md:grid-cols-2">
 
@@ -106,7 +106,7 @@ export default async function AdminOrderPage({
   currentStatus={order.status}
 />
 
-        <div className="mt-8 rounded-2xl border border-[#EFE8E2] bg-white p-8">
+        <div className="mt-8 rounded-2xl border border-[#EFE8E2] bg-white p-4 sm:p-8">
 
           <h2 className="mb-6 text-2xl font-semibold">
             Products

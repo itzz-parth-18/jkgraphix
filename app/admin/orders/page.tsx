@@ -194,7 +194,7 @@ export default function AdminOrdersPage() {
   };
 
   return (
-    <div className="space-y-8 p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
+    <div className="space-y-8 p-4 sm:p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -344,8 +344,8 @@ export default function AdminOrdersPage() {
       {/* ORDER DETAILS MODAL */}
       {selectedOrder && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-6 shadow-xl border border-[#EFE8E2] my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#EFE8E2] pb-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 space-y-6 break-words shadow-xl border border-[#EFE8E2] my-8 max-h-[90dvh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-3 border-b border-[#EFE8E2] pb-4">
               <div>
                 <h3 className="font-serif text-2xl font-bold text-[#1F1816]">Order Details: {selectedOrder.orderNumber || selectedOrder.id}</h3>
                 <p className="text-xs text-[#6E625C]">Placed on {selectedOrder.date}</p>
@@ -443,8 +443,8 @@ export default function AdminOrdersPage() {
       {/* CONSULTATION DETAILS MODAL */}
       {selectedConsultation && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-6 shadow-xl border border-[#EFE8E2] my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#EFE8E2] pb-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 space-y-6 break-words shadow-xl border border-[#EFE8E2] my-8 max-h-[90dvh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-3 border-b border-[#EFE8E2] pb-4">
               <div>
                 <h3 className="font-serif text-2xl font-bold text-[#1F1816]">Consultation Order: {selectedConsultation.orderNumber || selectedConsultation.id}</h3>
                 <p className="text-xs text-[#6E625C]">Submitted on {selectedConsultation.date}</p>

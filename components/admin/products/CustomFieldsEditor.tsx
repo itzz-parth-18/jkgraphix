@@ -70,7 +70,7 @@ const saveField = (field: CustomField) => {
 
   return (
     <div className="border-t border-[#EFE8E2] pt-8 mt-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold text-[#1F1816]">
             Custom Fields
@@ -126,7 +126,7 @@ const saveField = (field: CustomField) => {
     <fieldset
       key={field.id}
       disabled={deletingFieldId === field.id}
-      className="rounded-xl border border-[#EFE8E2] bg-[#F9F6F2] p-5 space-y-4"
+      className="min-w-0 rounded-xl border border-[#EFE8E2] bg-[#F9F6F2] p-5 space-y-4"
     >
       {/* Field Label */}
       <div>

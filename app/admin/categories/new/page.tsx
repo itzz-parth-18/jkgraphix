@@ -53,7 +53,7 @@ export default function AddCategoryPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-8 p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
+    <div className="max-w-3xl mx-auto space-y-8 p-4 sm:p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
       <div className="flex items-center justify-between border-b border-[#EFE8E2] pb-6">
         <div className="space-y-1">
           <Link href="/admin/categories" className="text-xs font-semibold text-[#6E625C] hover:text-[#1F1816] flex items-center gap-1.5 mb-2">
@@ -133,7 +133,7 @@ export default function AddCategoryPage() {
 
           <div className="space-y-3">
             <label className="text-xs font-semibold uppercase tracking-wider text-[#6E625C]">Visibility Status</label>
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-4">
               <label className="flex items-center gap-2 p-3 rounded-xl border border-[#EFE8E2] bg-[#F9F6F2]/50 cursor-pointer flex-1">
                 <input
                   type="radio"
@@ -181,7 +181,7 @@ export default function AddCategoryPage() {
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-4 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-4 pt-4">
           <Link
             href="/admin/categories"
             className="px-6 py-2.5 rounded-xl border border-[#EFE8E2] text-sm font-medium text-[#6E625C] hover:bg-white transition"

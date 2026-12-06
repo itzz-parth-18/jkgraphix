@@ -26,7 +26,7 @@ export default async function CustomersPage() {
   });
 
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-8">
       <h1 className="mb-8 font-serif text-3xl font-bold text-espresso">
         Customers
       </h1>

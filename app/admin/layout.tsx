@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
-import { LayoutDashboard, ShoppingBag, Package, Settings, LogOut, Sparkles, Tags, Users, MessageSquare, Briefcase, Star } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, Package, Settings, LogOut, Sparkles, Tags, Users, MessageSquare, Briefcase, Star, Menu, X } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
   
   const { data: session, status } = useSession();
 
@@ -30,15 +31,36 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="flex h-screen bg-cream-dark">
+    <div className="flex h-dvh flex-col bg-cream-dark lg:flex-row">
+      <div className="flex shrink-0 items-center justify-between bg-espresso px-4 py-3 text-cream lg:hidden">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-rose" />
+          <span className="font-serif text-lg font-bold">Workshop Admin</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-expanded={menuOpen}
+          aria-controls="admin-navigation"
+          aria-label={menuOpen ? "Close admin menu" : "Open admin menu"}
+          className="rounded-lg p-2 hover:bg-white/10"
+        >
+          {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </button>
+      </div>
       {/* Sidebar */}
-      <div className="w-64 bg-espresso text-cream flex flex-col">
-        <div className="p-6 flex items-center gap-2 border-b border-white/10">
+      <div id="admin-navigation" className={`${menuOpen ? "flex" : "hidden"} max-h-[50dvh] shrink-0 flex-col overflow-y-auto bg-espresso text-cream lg:flex lg:max-h-none lg:w-64`}>
+        <div className="hidden p-6 items-center gap-2 border-b border-white/10 lg:flex">
           <Sparkles className="w-5 h-5 text-rose" />
           <span className="font-serif font-bold text-lg">Workshop Admin</span>
         </div>
         
-        <nav className="flex-1 px-4 py-6 space-y-2">
+        <nav
+          className="flex-1 px-4 py-4 space-y-2 lg:overflow-y-auto lg:py-6"
+          onClick={(event) => {
+            if (event.target instanceof Element && event.target.closest("a")) setMenuOpen(false);
+          }}
+        >
           <Link href="/admin/dashboard" className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${pathname === "/admin/dashboard" ? "bg-rose text-white" : "hover:bg-white/10"}`}>
             <LayoutDashboard className="w-5 h-5" /> Dashboard
           </Link>
@@ -84,7 +106,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-auto bg-white m-2 rounded-2xl shadow-sm border border-taupe-border">
+      <div className="m-2 min-h-0 min-w-0 flex-1 overflow-auto rounded-2xl border border-taupe-border bg-white shadow-sm after:block after:h-20 lg:after:hidden">
         {children}
       </div>
     </div>
