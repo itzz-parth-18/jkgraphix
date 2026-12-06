@@ -1,46 +1,56 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
+import crypto from "node:crypto";
+import { reconcileCapturedPayment, safeSignatureEqual } from "@/lib/payment-reconciliation";
 
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
-    const rawBody = await req.text();
-    const signature = req.headers.get("x-razorpay-signature");
-
+    const rawBody = await request.text();
+    const signature = request.headers.get("x-razorpay-signature");
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
 
     if (!webhookSecret || !signature) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 400 });
     }
 
-    // Webhook Signature verification
-    const expectedSignature = crypto
-      .createHmac("sha256", webhookSecret)
-      .update(rawBody)
-      .digest("hex");
-
-    if (expectedSignature !== signature) {
+    const expected = crypto.createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
+    if (!safeSignatureEqual(expected, signature)) {
       return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
     }
 
-    const event = JSON.parse(rawBody);
+    const event: unknown = JSON.parse(rawBody);
+    if (!event || typeof event !== "object") {
+      return NextResponse.json({ error: "Invalid webhook payload" }, { status: 400 });
+    }
+    const payload = event as {
+      event?: unknown;
+      payload?: { payment?: { entity?: Record<string, unknown> } };
+    };
 
-    // Jab payment successfully capture ho jaye
-    if (event.event === "payment.captured") {
-      const payment = event.payload.payment.entity;
-      const razorpayOrderId = payment.order_id;
+    if (payload.event === "payment.captured") {
+      const payment = payload.payload?.payment?.entity;
+      if (
+        !payment ||
+        typeof payment.id !== "string" ||
+        typeof payment.order_id !== "string" ||
+        typeof payment.amount !== "number" ||
+        typeof payment.currency !== "string" ||
+        typeof payment.status !== "string"
+      ) {
+        return NextResponse.json({ error: "Invalid captured payment payload" }, { status: 400 });
+      }
 
-      console.log(`Payment captured for Order: ${razorpayOrderId}`);
-
-      // DB update call yahan karein:
-      // await db.order.update({
-      //   where: { razorpayOrderId: razorpayOrderId },
-      //   data: { status: "PAID", paymentId: payment.id }
-      // });
+      await reconcileCapturedPayment({
+        id: payment.id,
+        order_id: payment.order_id,
+        amount: payment.amount,
+        currency: payment.currency,
+        status: payment.status,
+      });
     }
 
     return NextResponse.json({ status: "ok" }, { status: 200 });
-  } catch (err) {
-    console.error("Webhook processing failed:", err);
-    return NextResponse.json({ error: "Webhook Error" }, { status: 500 });
+  } catch (error) {
+    console.error("Razorpay webhook processing failed:", error);
+    return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }
 }

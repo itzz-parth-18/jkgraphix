@@ -6,6 +6,15 @@ datasource db {
   provider = "postgresql"
 }
 
+model RateLimitBucket {
+  key             String   @id
+  count           Int
+  windowStartedAt DateTime
+  blockedUntil    DateTime?
+
+  @@index([windowStartedAt])
+}
+
 model Product {
   id                      String               @id @default(cuid())
   name                    String
@@ -127,17 +136,20 @@ model Order {
 }
 
 model OrderItem {
-  id             String   @id @default(cuid())
-  orderId        String
-  productId      String?
-  quantity       Int      @default(1)
-  unitPrice      Decimal  @db.Decimal(10, 2)
-  selectedSize   String?
-  customizations Json?
-  productImage   String?
-  productName    String
-  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product        Product? @relation(fields: [productId], references: [id])
+  id                String   @id @default(cuid())
+  orderId           String
+  productId         String?
+  quantity          Int      @default(1)
+  unitPrice         Decimal  @db.Decimal(10, 2)
+  selectedSize      String?
+  customizations    Json?
+  productImage      String?
+  productName       String
+  cartItemId        String?
+  cartVariantId     String?
+  cartCustomizations Json?
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product           Product? @relation(fields: [productId], references: [id])
 }
 
 model Cart {
