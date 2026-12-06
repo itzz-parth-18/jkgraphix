@@ -46,18 +46,14 @@ export async function POST(request: Request) {
     }
 
     if (name.length > 100) {
-      recordAttempt(ip);
-
-      return NextResponse.json(
+return NextResponse.json(
         { error: "Name is too long." },
         { status: 400 }
       );
     }
 
     if (email.length > 254) {
-      recordAttempt(ip);
-
-      return NextResponse.json(
+return NextResponse.json(
         { error: "Email address is too long." },
         { status: 400 }
       );
@@ -67,18 +63,14 @@ export async function POST(request: Request) {
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(email)) {
-      recordAttempt(ip);
-
-      return NextResponse.json(
+return NextResponse.json(
         { error: "Please enter a valid email address." },
         { status: 400 }
       );
     }
 
     if (message.length > 2000) {
-      recordAttempt(ip);
-
-      return NextResponse.json(
+return NextResponse.json(
         { error: "Message is too long." },
         { status: 400 }
       );
