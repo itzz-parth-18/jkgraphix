@@ -4,80 +4,10 @@ import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcrypt";
+import { isRateLimited, recordFailedAttempt, clearFailedAttempts } from "@/lib/rate-limit";
 
 const LOGIN_MAX_ATTEMPTS = 5;
 const LOGIN_LOCKOUT_MS = 10 * 60 * 1000;
-
-type LoginAttemptRecord = {
-  count: number;
-  lockedUntil: number | null;
-};
-
-const loginAttempts = new Map<string, LoginAttemptRecord>();
-
-function getClientIp(request: Request) {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-
-  if (forwardedFor) {
-    return forwardedFor.split(",")[0].trim();
-  }
-
-  return (
-    request.headers.get("x-real-ip") ||
-    "unknown"
-  );
-}
-
-function isLocked(identifier: string) {
-  const record = loginAttempts.get(identifier);
-
-  if (!record) {
-    return false;
-  }
-
-  if (
-    record.lockedUntil &&
-    record.lockedUntil > Date.now()
-  ) {
-    return true;
-  }
-
-  if (
-    record.lockedUntil &&
-    record.lockedUntil <= Date.now()
-  ) {
-    loginAttempts.delete(identifier);
-    return false;
-  }
-
-  return false;
-}
-
-function recordFailedAttempt(identifier: string) {
-  const now = Date.now();
-
-  const existing = loginAttempts.get(identifier);
-
-  const count = (existing?.count ?? 0) + 1;
-
-  if (count >= LOGIN_MAX_ATTEMPTS) {
-    loginAttempts.set(identifier, {
-      count,
-      lockedUntil: now + LOGIN_LOCKOUT_MS,
-    });
-
-    return;
-  }
-
-  loginAttempts.set(identifier, {
-    count,
-    lockedUntil: null,
-  });
-}
-
-function clearFailedAttempts(identifier: string) {
-  loginAttempts.delete(identifier);
-}
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
  
@@ -111,8 +41,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   const ipIdentifier = `ip:${ip}`;
 
   if (
-    isLocked(accountIdentifier) ||
-    isLocked(ipIdentifier)
+    await isRateLimited(accountIdentifier) ||
+    await isRateLimited(ipIdentifier)
   ) {
     return null;
   }
@@ -124,8 +54,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   });
 
   if (!user || !user.password) {
-    recordFailedAttempt(accountIdentifier);
-    recordFailedAttempt(ipIdentifier);
+    await recordFailedAttempt(accountIdentifier, LOGIN_MAX_ATTEMPTS, LOGIN_LOCKOUT_MS, LOGIN_LOCKOUT_MS);
+    await recordFailedAttempt(ipIdentifier, LOGIN_MAX_ATTEMPTS, LOGIN_LOCKOUT_MS, LOGIN_LOCKOUT_MS);
     return null;
   }
 
@@ -140,8 +70,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     return null;
   }
 
-  clearFailedAttempts(accountIdentifier);
-  clearFailedAttempts(ipIdentifier);
+  await clearFailedAttempts(accountIdentifier);
+  await clearFailedAttempts(ipIdentifier);
 
   return user;
 },
