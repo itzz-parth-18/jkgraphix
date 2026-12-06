@@ -288,6 +288,9 @@ export async function POST() {
           amount: amountInPaise,
           currency: "INR",
           receipt: pendingOrder.id,
+          ...(process.env.RAZORPAY_OFFER_ID?.trim()
+            ? { offer_id: process.env.RAZORPAY_OFFER_ID.trim() }
+            : {}),
         });
 
       /*
