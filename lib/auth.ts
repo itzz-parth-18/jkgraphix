@@ -9,6 +9,12 @@ import { isRateLimited, recordFailedAttempt, clearFailedAttempts } from "@/lib/r
 const LOGIN_MAX_ATTEMPTS = 5;
 const LOGIN_LOCKOUT_MS = 10 * 60 * 1000;
 
+function getClientIp(request: Request) {
+  return request.headers.get("x-real-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown";
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
  
  adapter: PrismaAdapter(prisma),
@@ -65,8 +71,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   );
 
   if (!validPassword) {
-    recordFailedAttempt(accountIdentifier);
-    recordFailedAttempt(ipIdentifier);
+    await recordFailedAttempt(accountIdentifier, LOGIN_MAX_ATTEMPTS, LOGIN_LOCKOUT_MS, LOGIN_LOCKOUT_MS);
+    await recordFailedAttempt(ipIdentifier, LOGIN_MAX_ATTEMPTS, LOGIN_LOCKOUT_MS, LOGIN_LOCKOUT_MS);
     return null;
   }
 
