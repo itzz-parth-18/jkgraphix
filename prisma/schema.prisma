@@ -11,6 +11,8 @@ model RateLimitBucket {
   count           Int
   windowStartedAt DateTime
   blockedUntil    DateTime?
+
+  @@index([windowStartedAt])
 }
 
 model Product {
