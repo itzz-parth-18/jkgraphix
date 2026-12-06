@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  typecheck-and-payment-tests:
+  typecheck-and-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -38,5 +38,12 @@ jobs:
       - name: TypeScript check
         run: npx tsc --noEmit
 
-      - name: Payment signature tests
-        run: node --import tsx --test lib/payment-reconciliation.test.ts
+      - name: Run available TypeScript tests
+        shell: bash
+        run: |
+          mapfile -t test_files < <(find . -type f -name '*.test.ts' -not -path './node_modules/*' -not -path './.next/*' | sort)
+          if [ "${#test_files[@]}" -gt 0 ]; then
+            node --import tsx --test "${test_files[@]}"
+          else
+            echo "No TypeScript test files found; skipping test execution."
+          fi
