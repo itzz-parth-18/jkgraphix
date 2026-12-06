@@ -5,3 +5,5 @@ CREATE TABLE "RateLimitBucket" (
   "blockedUntil" TIMESTAMP(3),
   CONSTRAINT "RateLimitBucket_pkey" PRIMARY KEY ("key")
 );
+
+CREATE INDEX "RateLimitBucket_windowStartedAt_idx" ON "RateLimitBucket"("windowStartedAt");
