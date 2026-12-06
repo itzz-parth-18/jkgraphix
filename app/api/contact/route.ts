@@ -2,62 +2,19 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 
-const MAX_ATTEMPTS = 5;
-const WINDOW_MS = 10 * 60 * 1000;
-
-type RateLimitRecord = {
-  count: number;
-  windowStart: number;
-};
-
-const contactRateLimits = new Map<string, RateLimitRecord>();
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 function getClientIp(request: Request) {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-
-  if (forwardedFor) {
-    return forwardedFor.split(",")[0].trim();
-  }
-
-  return request.headers.get("x-real-ip") || "unknown";
-}
-
-function isRateLimited(ip: string) {
-  const now = Date.now();
-  const record = contactRateLimits.get(ip);
-
-  if (!record) {
-    return false;
-  }
-
-  if (now - record.windowStart >= WINDOW_MS) {
-    contactRateLimits.delete(ip);
-    return false;
-  }
-
-  return record.count >= MAX_ATTEMPTS;
-}
-
-function recordAttempt(ip: string) {
-  const now = Date.now();
-  const record = contactRateLimits.get(ip);
-
-  if (!record || now - record.windowStart >= WINDOW_MS) {
-    contactRateLimits.set(ip, {
-      count: 1,
-      windowStart: now,
-    });
-    return;
-  }
-
-  record.count += 1;
+  return request.headers.get("x-real-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown";
 }
 
 export async function POST(request: Request) {
   try {
     const ip = getClientIp(request);
 
-    if (isRateLimited(ip)) {
+    if (!(await consumeRateLimit(`contact:${ip}`, 5, 10 * 60 * 1000))) {
       return NextResponse.json(
         { error: "Too many requests. Please try again later." },
         { status: 429 }
@@ -82,8 +39,6 @@ export async function POST(request: Request) {
         : "";
 
     if (!name || !email || !message) {
-      recordAttempt(ip);
-
       return NextResponse.json(
         { error: "Please fill in all required fields." },
         { status: 400 }
