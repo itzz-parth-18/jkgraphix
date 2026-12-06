@@ -165,7 +165,7 @@ export default function AdminCategoriesPage() {
   );
 
   return (
-    <div className="space-y-8 p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
+    <div className="space-y-8 p-4 sm:p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-bold text-[#1F1816]">Category Management</h1>
@@ -261,8 +261,8 @@ export default function AdminCategoriesPage() {
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-6 shadow-xl border border-[#EFE8E2] my-8">
-            <div className="flex items-center justify-between border-b border-[#EFE8E2] pb-4">
+          <div className="bg-white rounded-2xl max-w-lg max-h-[90dvh] w-full overflow-y-auto p-4 sm:p-6 space-y-6 shadow-xl border border-[#EFE8E2] my-8">
+            <div className="flex items-center justify-between gap-3 border-b border-[#EFE8E2] pb-4">
               <h3 className="font-serif text-2xl font-bold text-[#1F1816]">{editingCategory ? "Edit Category" : "Add New Category"}</h3>
               <button onClick={() => setIsModalOpen(false)} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#F9F6F2] hover:bg-[#EFE8E2] text-[#6E625C]">Close</button>
             </div>
@@ -299,7 +299,7 @@ export default function AdminCategoriesPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#6E625C] uppercase mb-1">Display Order</label>
                   <input type="number" value={displayOrder} onChange={(e) => setDisplayOrder(Number(e.target.value))} className="w-full px-3 py-2 bg-[#F9F6F2] border border-[#EFE8E2] rounded-xl text-sm focus:outline-none focus:border-[#C89A84]" />

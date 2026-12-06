@@ -120,7 +120,7 @@ export default function AdminProductsPage() {
   });
 
   return (
-    <div className="space-y-8 p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
+    <div className="space-y-8 p-4 sm:p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-bold text-[#1F1816]">Product Management</h1>
@@ -153,7 +153,7 @@ export default function AdminProductsPage() {
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="bg-[#F9F6F2] border border-[#EFE8E2] px-3 py-2 rounded-xl text-xs font-medium text-[#2C2320] focus:outline-none focus:border-[#C89A84]"
+            className="max-w-full bg-[#F9F6F2] border border-[#EFE8E2] px-3 py-2 rounded-xl text-xs font-medium text-[#2C2320] focus:outline-none focus:border-[#C89A84]"
           >
             <option value="ALL">All Categories</option>
             {categories.map((cat) => (

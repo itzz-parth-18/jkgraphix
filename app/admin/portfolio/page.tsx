@@ -10,8 +10,8 @@ export default async function AdminPortfolioPage() {
   });
 
   return (
-    <div className="p-8 space-y-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
-      <div className="flex items-center justify-between">
+    <div className="p-4 sm:p-8 space-y-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="font-serif text-3xl font-bold text-[#1F1816]">Portfolio Management</h1>
           <p className="text-[#6E625C] text-sm mt-1">Manage showcase items displayed on the public portfolio page.</p>
@@ -25,7 +25,7 @@ export default async function AdminPortfolioPage() {
       </div>
 
       {items.length === 0 ? (
-        <div className="bg-white p-12 rounded-3xl border border-[#EFE8E2] text-center space-y-3">
+        <div className="bg-white p-6 sm:p-12 rounded-3xl border border-[#EFE8E2] text-center space-y-3">
           <Briefcase className="w-10 h-10 text-[#C89A84] mx-auto opacity-50" />
           <h3 className="font-serif text-xl font-bold text-[#1F1816]">No Portfolio Items</h3>
           <p className="text-[#6E625C] text-sm">Click the button above to add your first showcase project.</p>

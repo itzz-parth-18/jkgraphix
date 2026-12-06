@@ -322,7 +322,7 @@ export default function AddProductPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
+    <div className="max-w-4xl mx-auto space-y-8 p-4 sm:p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
       <div className="flex items-center justify-between border-b border-[#EFE8E2] pb-6">
         <div className="space-y-1">
           <Link
@@ -1030,7 +1030,7 @@ export default function AddProductPage() {
         </div>
 
         {/* ACTIONS */}
-        <div className="flex items-center justify-end gap-4 pt-4">
+        <div className="flex flex-wrap items-center justify-end gap-4 pt-4">
           <Link
             href="/admin/products"
             className="px-6 py-2.5 rounded-xl border border-[#EFE8E2] text-sm font-medium text-[#6E625C] hover:bg-white transition"

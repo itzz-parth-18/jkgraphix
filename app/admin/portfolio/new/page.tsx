@@ -62,7 +62,7 @@ export default function NewPortfolioPage() {
   }
 
   return (
-    <div className="p-8 max-w-3xl mx-auto space-y-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
+    <div className="p-4 sm:p-8 max-w-3xl mx-auto space-y-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
       <div className="flex items-center gap-4">
         <Link href="/admin/portfolio" className="p-2 rounded-xl bg-white border border-[#EFE8E2] hover:bg-[#C89A84] hover:text-white transition-colors">
           <ArrowLeft className="w-5 h-5" />
@@ -70,7 +70,7 @@ export default function NewPortfolioPage() {
         <h1 className="font-serif text-3xl font-bold text-[#1F1816]">Add Portfolio Item</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-3xl border border-[#EFE8E2] shadow-sm space-y-6">
+      <form onSubmit={handleSubmit} className="bg-white p-4 sm:p-8 rounded-3xl border border-[#EFE8E2] shadow-sm space-y-6">
         <div className="space-y-2">
           <label className="block text-sm font-bold text-[#1F1816]">Project Title*</label>
           <input 
@@ -121,7 +121,7 @@ export default function NewPortfolioPage() {
               </button>
             </div>
           ) : (
-            <div className="border-2 border-dashed border-[#EFE8E2] p-8 rounded-2xl text-center space-y-4 bg-white shadow-sm">
+            <div className="border-2 border-dashed border-[#EFE8E2] p-4 sm:p-8 rounded-2xl text-center space-y-4 bg-white shadow-sm">
   <UploadCloud className="w-10 h-10 text-[#C89A84] mx-auto" />
   <div className="space-y-1">
     <p className="text-sm font-bold text-[#1F1816]">Upload project banner or photo</p>

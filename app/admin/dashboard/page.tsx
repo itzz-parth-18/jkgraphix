@@ -41,7 +41,7 @@ export default async function Dashboard() {
   ];
 
   return (
-    <div className="p-8">
+    <div className="break-words p-4 sm:p-8">
       {/* Existing Header */}
       <h1 className="mb-4 font-serif text-3xl font-bold text-espresso">
         Workshop Dashboard

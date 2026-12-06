@@ -51,7 +51,7 @@ export default function StoreSettingsForm({ initialSettings }: { initialSettings
 
   return (
     <form onSubmit={save} className="space-y-6">
-      <fieldset disabled={saving} className="space-y-6">
+      <fieldset disabled={saving} className="min-w-0 space-y-6">
         <section className="bg-white border border-taupe-border rounded-2xl p-6 shadow-soft space-y-4">
           <div className="flex items-center gap-2 border-b border-taupe-border/50 pb-4">
             <Store className="w-5 h-5 text-rose" />

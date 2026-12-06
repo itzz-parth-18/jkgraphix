@@ -11,8 +11,8 @@ export default function BoxContentsEditor({ items, onChange }: Props) {
   const filledCount = items.filter((item) => item.trim().length > 0).length;
 
   return (
-    <section className="space-y-5 rounded-2xl border border-[#EFE8E2] bg-white p-6 shadow-sm">
-      <div className="flex items-start gap-4 border-b border-[#EFE8E2] pb-4">
+    <section className="space-y-5 rounded-2xl border border-[#EFE8E2] bg-white p-4 sm:p-6 shadow-sm">
+      <div className="flex flex-wrap items-start gap-4 border-b border-[#EFE8E2] pb-4">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F6F0EA] text-[#A8795A]">
           <Package className="h-5 w-5" />
         </span>

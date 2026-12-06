@@ -504,7 +504,7 @@ export default function EditProductPage({
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
+    <div className="max-w-4xl mx-auto space-y-8 p-4 sm:p-6 md:p-8 bg-[#F9F6F2] min-h-screen text-[#2C2320]">
       {/* HEADER */}
       <div className="flex items-center justify-between border-b border-[#EFE8E2] pb-6">
         <div className="flex items-center gap-4">
@@ -1179,7 +1179,7 @@ export default function EditProductPage({
         <CustomFieldsEditor productId={id} />
 
         {/* ACTIONS */}
-        <div className="pt-4 flex justify-end gap-3">
+        <div className="pt-4 flex flex-wrap justify-end gap-3">
           <Link
             href="/admin/products"
             className="px-5 py-2.5 rounded-xl text-sm font-medium bg-[#F9F6F2] border border-[#EFE8E2] hover:bg-white text-[#6E625C]"

@@ -39,7 +39,7 @@ export default function ReviewModeration() {
     finally { setBusy(false); }
   }
   const filtered = reviews?.filter((review) => filter === "all" || (filter === "hidden" ? !!review.hiddenAt : !review.hiddenAt));
-  return <div className="min-h-screen space-y-6 bg-[#F9F6F2] p-8">
+  return <div className="min-h-screen space-y-6 break-words bg-[#F9F6F2] p-4 sm:p-8">
     <div><h1 className="font-serif text-3xl font-bold">Product Reviews</h1><p className="mt-1 text-sm text-[#6E625C]">Moderate customer reviews and ratings.</p></div>
     <label className="text-sm font-semibold">Visibility <select value={filter} onChange={(event) => setFilter(event.target.value)} className="ml-2 min-h-11 rounded-xl border border-[#E5DDD6] bg-white px-3"><option value="all">All</option><option value="visible">Visible</option><option value="hidden">Hidden</option></select></label>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
