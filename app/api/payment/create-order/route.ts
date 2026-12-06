@@ -275,7 +275,7 @@ export async function POST() {
             cartItemId: item.id,
             cartVariantId: item.productSizeVariantId,
             cartCustomizations: item.customizations === null
-              ? Prisma.JsonNull
+              ? Prisma.DbNull
               : item.customizations as Prisma.InputJsonValue,
           })),
         },
