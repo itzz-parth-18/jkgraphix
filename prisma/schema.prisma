@@ -6,6 +6,13 @@ datasource db {
   provider = "postgresql"
 }
 
+model RateLimitBucket {
+  key             String   @id
+  count           Int
+  windowStartedAt DateTime
+  blockedUntil    DateTime?
+}
+
 model Product {
   id                      String               @id @default(cuid())
   name                    String
