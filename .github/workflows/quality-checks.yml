@@ -9,6 +9,7 @@ on:
       - main
       - "security/**"
       - "ci/**"
+      - "prelaunch/**"
 
 permissions:
   contents: read
