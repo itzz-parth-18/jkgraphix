@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import crypto from "node:crypto";
 import { auth } from "@/lib/auth";
 import { getPaymentCart } from "@/lib/cart";
 import { prisma } from "@/lib/prisma";
@@ -15,12 +16,9 @@ import {
 } from "@prisma/client";
 
 function generateOrderNumber() {
-  return `JKG-${new Date()
-    .toISOString()
-    .slice(0, 10)
-    .replace(/-/g, "")}-${Date.now()
-    .toString()
-    .slice(-6)}`;
+  const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const suffix = crypto.randomBytes(4).toString("hex").toUpperCase();
+  return `JKG-${date}-${suffix}`;
 }
 
 export async function POST() {
