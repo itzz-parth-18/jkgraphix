@@ -23,9 +23,9 @@ export default async function Dashboard() {
     totalCategories,
     totalCustomers
   ] = await Promise.all([
-    prisma.order.count(),
-    prisma.order.count({ where: { status: "PENDING" } }),
-    prisma.order.count({ where: { status: "COMPLETED" } }),
+    prisma.order.count({ where: { adminDeletedAt: null } }),
+    prisma.order.count({ where: { adminDeletedAt: null, status: "PENDING" } }),
+    prisma.order.count({ where: { adminDeletedAt: null, status: "COMPLETED" } }),
     prisma.product.count(),
     prisma.category.count(),
     prisma.user.count({ where: { role: "CUSTOMER" } })
