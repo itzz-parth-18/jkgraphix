@@ -692,6 +692,7 @@ export async function DELETE(
         where: {
           productId: id,
           order: {
+            adminDeletedAt: null,
             status: {
               notIn: [
                 "COMPLETED",
